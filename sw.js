@@ -1,6 +1,7 @@
-const CACHE = 'rodovia-infinita-v1';
+const CACHE = 'rodovia-infinita-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
-  'assets/kaze-cc0.glb.b64', 'assets/ranchero-400k.glb.b64',
+  'assets/kaze-cc0.glb.b64.part1','assets/kaze-cc0.glb.b64.part2','assets/kaze-cc0.glb.b64.part3',
+  'assets/ranchero-400k.glb.b64.part1','assets/ranchero-400k.glb.b64.part2','assets/ranchero-400k.glb.b64.part3','assets/ranchero-400k.glb.b64.part4',
   'assets/sky.png.b64', 'assets/asphalt_diff.jpg.b64',
   'assets/asphalt_nor.jpg.b64', 'assets/asphalt_rough.jpg.b64'];
 self.addEventListener('install', e => {

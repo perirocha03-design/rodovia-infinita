@@ -1217,8 +1217,9 @@ $('restart').addEventListener('click', () => startRun(true));
 // byte-for-byte, smooth COLOR_0 paint/glass/carbon mask tinted in shader --
 // no per-triangle material split, so no zigzag borders; closed-solid wheels
 // with backing discs on WheelFL/FR/RL/RR + Wheel*Spin pivots).
-const PLAYER_CAR_URL = 'assets/kaze-cc0.glb.b64?v=20261218-iphone-v1';
-const RANCHERO_URL = 'assets/ranchero-400k.glb.b64?v=20261218-iphone-v1'; // lazy: only fetched when Ranchero is chosen
+const PLAYER_CAR_URL = 'assets/kaze-cc0.glb.b64?v=20261218-iphone-v2';
+const MODEL_PARTS = { 'assets/kaze-cc0.glb.b64': 3, 'assets/ranchero-400k.glb.b64': 4 };
+const RANCHERO_URL = 'assets/ranchero-400k.glb.b64?v=20261218-iphone-v2'; // lazy: only fetched when Ranchero is chosen
 const TRAFFIC_CAR_URL = PLAYER_CAR_URL; // traffic coupes clone the same CC0 exterior (one download)
 let hdrSky = null, hdrEnv = null, envRain = null, carModel = null, steerNode = null;
 const wheels = [];
@@ -1395,7 +1396,9 @@ function makeRancheroPaint() {
 // Models ship as base64 text (.glb.b64) so the whole game can be published
 // through text-only tooling; decode to an ArrayBuffer and parse in place.
 function loadGLB(url, onLoad, onProgress, onError) {
-  fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(txt => {
+  const base = url.split('?')[0], n = MODEL_PARTS[base] || 1;
+  const urls = n > 1 ? Array.from({length: n}, (_, i) => base + '.part' + (i + 1)) : [url];
+  Promise.all(urls.map(u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }))).then(parts => { const txt = parts.join('');
     const bin = atob(txt.replace(/\s/g, ''));
     const buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
