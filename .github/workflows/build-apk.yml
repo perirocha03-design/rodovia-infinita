@@ -1,0 +1,49 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: '1.0.${{ github.run_number }}'
+        run: bash tools/build-apk.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rodovia-infinita-apk
+          path: rodovia-infinita.apk
+
+      - name: Publish release asset (apk-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view apk-latest >/dev/null 2>&1; then
+            gh release create apk-latest \
+              --title "Rodovia infinita — APK Android" \
+              --notes "APK Android do Rodovia infinita (jogo completo, offline). Assinatura debug gerada no CI: desinstale a versao anterior antes de atualizar."
+          fi
+          gh release upload apk-latest rodovia-infinita.apk --clobber
