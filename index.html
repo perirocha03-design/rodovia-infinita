@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rodovia infinita">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Rodovia infinita</title>
+<meta name="description" content="Rodovia Infinita: jogo 3D leve de direção com o cupê original Kaze RS, trânsito, chuva, noite e som de motor sintetizado.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+canvas{display:block}
+[hidden]{display:none!important}
+#hud,#vig{position:fixed;inset:0;pointer-events:none}
+#vig{background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.42))}
+#speed{position:absolute;right:20px;top:14px;text-align:right;text-shadow:0 2px 8px #000}
+#speed b{font-size:52px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+#speed small{display:block;font-size:13px;opacity:.8}
+#tach{width:150px;height:6px;margin:6px 0 0 auto;background:#fff3;border-radius:3px;overflow:hidden}
+#tachf{display:block;height:100%;width:0;background:linear-gradient(90deg,#4c4 0,#fc3 70%,#e22 90%)}
+#score{position:absolute;left:20px;top:14px;font-size:15px;text-shadow:0 2px 8px #000;font-variant-numeric:tabular-nums}
+#score b{font-size:28px;display:block}
+#mult{margin-top:4px;padding:2px 8px;border-radius:8px;background:#fff2;font-size:13px;white-space:nowrap}
+#mult.ww{background:#e8251a}
+#score #multTotal{display:inline;font-size:22px;font-weight:800;margin-right:6px}
+#seq{display:none;margin-top:6px;font-size:13px;font-weight:700;color:#ffd23f}
+#seq.on{display:block}
+#seqbar{height:5px;margin-top:3px;background:#fff3;border-radius:3px;overflow:hidden}
+#seqfill{display:block;height:100%;width:100%;background:#ffd23f}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-weight:800;font-size:22px;color:#ffd23f;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .3s}
+.pedal{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));width:96px;height:130px;border-radius:18px;pointer-events:auto;border:2px solid #fff4;background:#0008;display:grid;place-items:center;font-weight:700;font-size:15px;touch-action:none}
+.pedal.on{background:#fff3}
+#brake{left:calc(18px + env(safe-area-inset-left))}#gas{right:calc(18px + env(safe-area-inset-right));background:#1a5d2f99}
+body[data-control=buttons] #brake{left:auto;right:calc(126px + env(safe-area-inset-right))}
+#steerBtns{display:none;position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));gap:12px;pointer-events:auto}
+body.touch[data-control=buttons] #steerBtns{display:flex}
+.steerBtn{width:92px;height:130px;border-radius:18px;border:2px solid #fff4;background:#0008;display:grid;place-items:center;font-size:40px;font-weight:800;touch-action:none}
+.steerBtn.on{background:#fff3}
+body:not(.touch) .pedal,body:not(.touch) #steerZone{display:none}
+#recal{display:none}body.touch[data-control=tilt] #recal{display:inline-block}
+#tools{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
+button{font:inherit;font-weight:600;color:#fff;background:#0009;border:1px solid #fff5;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd23f}
+button.sel{background:#e8251a;border-color:#e8251a}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#0b0d1080,#0b0d10ee);padding:16px;overflow-y:auto}
+#menu .box{max-width:620px;width:100%;text-align:center;background:#0b0d10aa;border:1px solid #ffffff22;border-radius:22px;padding:20px;backdrop-filter:blur(8px)}
+#menu h1{font-size:44px;line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+#menu p{margin:0 0 18px;opacity:.85}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+#go{background:#e8251a;border-color:#e8251a;font-size:20px;min-height:56px;padding:0 40px;margin-top:12px}
+#hint{font-size:13px;opacity:.7;margin-top:14px}
+.label{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.72;margin-top:14px}
+.swatch{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;border:3px solid #fff6;box-shadow:inset 0 -8px 14px #0007,0 3px 10px #0008}
+.swatch.sel{border-color:#ffd23f;transform:scale(1.12)}
+#garageName{font-weight:700;color:#ffd23f;min-height:22px}
+#score,#speed{background:#0006;border:1px solid #fff2;border-radius:16px;padding:8px 12px;backdrop-filter:blur(5px)}
+#credits,#load{font-size:13px;opacity:.55;margin-top:8px}
+#steerZone{position:absolute;left:130px;right:130px;bottom:0;height:45%;pointer-events:auto}
+@media (orientation:portrait){#rot{display:block}}
+#rot{display:none;position:fixed;left:0;right:0;bottom:0;padding:8px;text-align:center;font-size:13px;background:#e8251a}
+</style>
+</head>
+<body>
+<div id="vig"></div>
+<div id="hud" hidden>
+  <div id="score">Pontos<b id="pts">0</b><span id="dist">0,0 km</span><div id="mult"><b id="multTotal">×1</b><span id="multTxt">velocidade ×1</span></div><div id="seq"><span id="seqtxt"></span><div id="seqbar"><span id="seqfill"></span></div></div></div>
+  <div id="speed"><b id="kmh">0</b><small>km/h · <span id="gear">1</span>ª · <span id="rpm">900</span> rpm</small><div id="tach"><span id="tachf"></span></div></div>
+  <div id="tools"><button id="recal">Recalibrar</button><button id="cam">Câmera</button><button id="wx">Ambiente</button><button id="pause">Menu</button></div>
+  <div id="msg"></div>
+  <div id="steerZone"></div>
+  <div id="steerBtns"><div class="steerBtn" id="steerL" aria-label="Virar à esquerda">◀</div><div class="steerBtn" id="steerR" aria-label="Virar à direita">▶</div></div>
+  <div class="pedal" id="brake">Freio</div>
+  <div class="pedal" id="gas">Acelerar</div>
+</div>
+<div id="menu"><div class="box">
+  <h1 id="title">Rodovia infinita</h1>
+  <p id="sub">Desvie do trânsito o mais rápido que conseguir. Câmbio automático de 6 marchas, freio ABS e menos aderência na chuva. Passar raspando acima de 100 km/h vale 100 pontos, +100 por raspão em sequência (até 3 s entre eles, teto 800). A distância multiplica por velocidade (100 km/h ×2, 140 ×3, 180 ×4, 220 ×5) e na contramão (mão dupla) dobra por cima, até ×10; lá o aumento do raspão também dobra para +200 e o teto sobe para 1600.</p>
+  <div class="row" id="modes"><button data-m="1" class="sel">Mão única</button><button data-m="2">Mão dupla</button></div>
+  <div class="label">Ambiente</div><div class="row" id="envs"><button data-e="suburb" class="sel">Subúrbio</button><button data-e="desert">Deserto ao pôr do sol</button><button data-e="urban">Cidade à noite · chuva</button><button data-e="coast">Litoral</button></div>
+  <div class="row" id="cams"><button data-c="chase" class="sel">Atrás · perto</button><button data-c="far">Atrás · longe</button><button data-c="hood">Capô</button></div>
+  <div class="label">Controle</div><div class="row" id="controls"><button data-ctl="tilt" class="sel">Inclinar</button><button data-ctl="buttons">Botões</button></div>
+  <div class="label">Garagem · carro</div><div class="row" id="cars"><button data-car="kaze" class="sel">Kaze RS</button><button data-car="ranchero">Ranchero '72</button></div>
+  <div class="label" id="paintLabel">Pintura do Kaze RS</div><div class="row" id="paints"></div>
+  <div class="label">Rodas</div><div class="row" id="wheelFinishes"></div><div id="garageName"></div>
+  <button id="go">Dirigir</button>
+  <div class="row"><button id="restart">Dirigir de novo</button></div>
+  <div id="hint">Celular deitado: no modo Inclinar, vire o aparelho como um volante (freio à esquerda, acelerador à direita). No modo Botões, ◀ ▶ à esquerda e freio + acelerador à direita. Teclado: setas ou WASD · R reinicia a corrida.</div>
+  <div id="credits">Kaze RS: base CC0 da Mint. Ranchero '72: “Ford Ranchero 1972” por Nieve5677 (@niev), Sketchfab, CC BY. Céu e asfalto: Poly Haven (CC0).</div>
+  <div id="load"></div>
+</div></div>
+<div id="rot">Gire o celular para a horizontal</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const LANE = 3.6, LANES = 4, ROAD_W = LANE * LANES, ROAD_LEN = 700, MAX_V = 80; // m/s (~290 km/h)
+// drivetrain: rear-drive sports car, 1450 kg, 6-speed automatic
+const MASS = 1450, WR = .36, WHEELBASE = 2.7, IDLE = 900, REDLINE = 7600, FINAL = 3.9;
+const GEARS = [3.3, 2.2, 1.6, 1.24, 1.0, .82];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const laneX = i => (i - (LANES - 1) / 2) * LANE;
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
+renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.5 : 2)); // v8 max: 2x desktop, 1.5 iPhone fallback
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 900);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x4a4030, 0.7);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(IS_TOUCH ? 1024 : 2048, IS_TOUCH ? 1024 : 2048); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.015;
+Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 24, bottom: -24, near: 1, far: 120 }); // tighter frustum: shadow stays attached to tyres, less leak/acne
+scene.add(hemi, sun, sun.target);
+
+// sky dome: gradient + sun disc and halo; also rendered into an environment map so paint, glass and wet asphalt reflect it
+const sunDir = new THREE.Vector3(.4, .5, -.77).normalize(); // low sun ahead-right: backlit road, long shadows
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunDir: { value: sunDir }, sunCol: { value: new THREE.Color() } },
+  vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'uniform vec3 top,bot,sunDir,sunCol;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(bot,top,pow(clamp(n.y,0.,1.),.55));float s=max(dot(n,sunDir),0.);c+=sunCol*(pow(s,1500.)*20.+pow(s,60.)*.5+pow(s,6.)*.18);if(n.y<0.)c=mix(c,bot*.45,clamp(-n.y*5.,0.,1.));gl_FragColor=vec4(c,1.);}'
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(800, 32, 16), skyMat);
+scene.add(sky);
+const pmrem = new THREE.PMREMGenerator(renderer);
+// equirectangular panorama (sky, sun, dark ground) for reflections
+function envTex(kind) {
+  const rainy = kind === 'rain' || kind === 'urban' || kind === true, night = kind === 'night' || kind === 'urban', sunset = kind === 'desert', coast = kind === 'coast';
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  const sk = g.createLinearGradient(0, 0, 0, 128);
+  sk.addColorStop(0, night ? '#010309' : sunset ? '#34265e' : coast ? '#1687c8' : rainy ? '#4d5359' : '#3d7fc8'); sk.addColorStop(1, night ? '#16243a' : sunset ? '#ff9a3c' : coast ? '#c9f2ef' : rainy ? '#7a8086' : '#e4edf3');
+  g.fillStyle = sk; g.fillRect(0, 0, 512, 128);
+  g.fillStyle = night ? '#050506' : sunset ? '#5b3423' : coast ? '#77694c' : rainy ? '#2c2f31' : '#4a4d46'; g.fillRect(0, 128, 512, 128);
+  if (!rainy && !night || sunset) { const r = g.createRadialGradient(330, sunset ? 105 : 45, 0, 330, sunset ? 105 : 45, sunset ? 90 : 60); r.addColorStop(0, '#fff'); r.addColorStop(.1, 'rgba(255,245,220,.9)'); r.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = r; g.fillRect(0, 0, 512, 128); }
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding;
+  const env = pmrem.fromEquirectangular(t).texture; t.dispose(); return env;
+}
+
+// distant mountains (fixed, beyond the fog) — one instanced draw call
+const mtnMat = new THREE.MeshLambertMaterial({ color: 0x7d8e9c, fog: false, flatShading: true });
+const mountains = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 8).translate(0, .5, 0), mtnMat, 18);
+{
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < 18; i++) {
+    const r = 60 + Math.random() * 90;
+    q.setFromEuler(e.set(0, Math.random() * 3, 0));
+    m4.compose(new THREE.Vector3(-460 + i * 54 + Math.random() * 20, 0, -520 - Math.random() * 80),
+      q, new THREE.Vector3(r, r * (.35 + Math.random() * .4), r));
+    mountains.setMatrixAt(i, m4);
+  }
+}
+scene.add(mountains);
+
+// ---------- procedural textures ----------
+function canvasTex(w, h, draw, rx, ry) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+function noise(g, w, h, base, spread, n) {
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) { const v = (Math.random() - .5) * spread; g.fillStyle = `rgba(${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${Math.abs(v)})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+}
+// road texture: 1 tile = road width x 24 m
+function roadTex(twoWay) {
+  return canvasTex(512, 1024, (g, w, h) => {
+    const px = w / ROAD_W;
+    g.fillStyle = '#e9e9e2';
+    g.fillRect(0.25 * px, 0, 0.15 * px, h); g.fillRect(w - 0.4 * px, 0, 0.15 * px, h);
+    for (let l = 1; l < LANES; l++) {
+      const x = l * LANE * px;
+      if (twoWay && l === LANES / 2) { g.fillStyle = '#e8b21a'; g.fillRect(x - 0.22 * px, 0, 0.12 * px, h); g.fillRect(x + 0.1 * px, 0, 0.12 * px, h); g.fillStyle = '#e9e9e2'; }
+      else g.fillRect(x - 0.06 * px, 0, 0.12 * px, h * 0.375); // 9 m dash, 15 m gap
+    }
+  }, 1, ROAD_LEN / 24);
+}
+const grassTex = canvasTex(256, 256, (g, w, h) => {
+  noise(g, w, h, '#4b6b2e', .35, 30000);
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${90 + Math.random() * 60},${80 + Math.random() * 40},40,.25)`; g.fillRect(Math.random() * w, Math.random() * h, 4, 4); }
+}, 20, ROAD_LEN / 8);
+const shoulderTex = canvasTex(128, 128, (g, w, h) => noise(g, w, h, '#6c6a63', .25, 8000), 1, ROAD_LEN / 4);
+
+// photo asphalt (Poly Haven asphalt_02, ~4 m per tile); the three maps share one offset so they scroll together.
+// If the JPGs are absent (fresh copy before assets are copied), fall back to a plain dark road instead of a black texture.
+const texLoader = new THREE.TextureLoader(), asphaltOffset = new THREE.Vector2();
+let asphaltFailed = false;
+// Textures ship as base64 text (.b64) for text-only publishing; decode to an
+// image element and hand it to a THREE.Texture.
+function b64Texture(file, onReady, onError) {
+  const t = new THREE.Texture();
+  fetch('assets/' + file + '.b64').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(txt => {
+    const bin = atob(txt.replace(/\s/g, ''));
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([buf], { type: file.endsWith('.png') ? 'image/png' : 'image/jpeg' }));
+    const img = new Image();
+    img.onload = () => { t.image = img; t.needsUpdate = true; URL.revokeObjectURL(url); if (onReady) onReady(t); };
+    img.onerror = () => { URL.revokeObjectURL(url); if (onError) onError(); };
+    img.src = url;
+  }).catch(() => { if (onError) onError(); });
+  return t;
+}
+const asphalt = f => {
+  const t = b64Texture(f, null, () => {
+    if (asphaltFailed) return; asphaltFailed = true;
+    roadMat.map = roadMat.normalMap = roadMat.roughnessMap = null;
+    roadMat.color.set(0x2b2e33); roadMat.needsUpdate = true;
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ROAD_W / 4, ROAD_LEN / 4); t.offset = asphaltOffset;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+};
+const roadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, map: asphalt('asphalt_diff.jpg'), normalMap: asphalt('asphalt_nor.jpg'), roughnessMap: asphalt('asphalt_rough.jpg') });
+roadMat.map.encoding = THREE.sRGBEncoding;
+const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, ROAD_LEN), roadMat);
+road.rotation.x = -Math.PI / 2; road.position.z = -ROAD_LEN / 2 + 40; road.receiveShadow = true;
+const markMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: .55, polygonOffset: true, polygonOffsetFactor: -2 });
+const marks = new THREE.Mesh(road.geometry, markMat); marks.rotation.x = -Math.PI / 2; marks.position.set(0, .004, road.position.z); marks.receiveShadow = true;
+scene.add(marks);
+const grassMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 });
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(160, ROAD_LEN), grassMat);
+grass.rotation.x = -Math.PI / 2; grass.position.set(0, -0.03, road.position.z); grass.receiveShadow = true;
+const shoulderMat = new THREE.MeshStandardMaterial({ map: shoulderTex, roughness: .95 });
+const shoulders = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, ROAD_LEN), shoulderMat); m.rotation.x = -Math.PI / 2; m.position.set(s * (ROAD_W / 2 + 1.25), -0.01, road.position.z); m.receiveShadow = true; return m; });
+scene.add(road, grass, ...shoulders);
+
+// ---------- roadside props (recycled, instanced) ----------
+// The Claude version created ~450 meshes for rails/trees/lamps. These seven
+// InstancedMeshes keep the same roadside density with seven draw calls.
+const railMat = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, metalness: .8, roughness: .35 });
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true });
+const RAILS = 160, TREES = 70, LAMPS = 16;
+const railPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, .8, .12), railMat, RAILS);
+const railBars = new THREE.InstancedMesh(new THREE.BoxGeometry(.08, .3, 4), railMat, RAILS);
+const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.15, .25, 3, 6), trunkMat, TREES);
+const canopies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8, 1), leafMat, TREES);
+const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(1.7, 3, 8), leafMat, TREES * 3);
+const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.08, .1, 8, 6), railMat, LAMPS);
+[railPosts, railBars, trunks, canopies, pines, lampPoles].forEach(m => { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); });
+trunks.castShadow = canopies.castShadow = pines.castShadow = true;
+const propData = { rails: [], trees: [], lamps: [] };
+for (let i = 0; i < RAILS; i++) propData.rails.push({ x: (i % 2 ? 1 : -1) * (ROAD_W / 2 + 2.6), z: -Math.floor(i / 2) * 4 + 20, step: 320 });
+for (let i = 0; i < TREES; i++) propData.trees.push({
+  x: (i % 2 ? 1 : -1) * (ROAD_W / 2 + 6 + Math.random() * 30), z: -Math.random() * 600 + 20,
+  step: 600, s: .8 + Math.random() * .9, pine: i % 3 === 0, color: [0x2f5a24, 0x3b6b2a, 0x29491f][i % 3]
+});
+for (let i = 0; i < LAMPS; i++) propData.lamps.push({ x: (i % 2 ? 1 : -1) * (ROAD_W / 2 + 3.3), z: -Math.floor(i / 2) * 80 + 20, step: 640 });
+propData.trees.forEach((t, i) => { canopies.setColorAt(i, new THREE.Color(t.color)); for (let k = 0; k < 3; k++) pines.setColorAt(i * 3 + k, new THREE.Color(0x2f5a24)); });
+if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+if (pines.instanceColor) pines.instanceColor.needsUpdate = true;
+const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3();
+function setInstance(mesh, i, x, y, z, sx = 1, sy = sx, sz = sx) {
+  _pm.compose(_pv.set(x, y, z), _pq.identity(), _ps.set(sx, sy, sz));
+  mesh.setMatrixAt(i, _pm);
+}
+function updateProps(dz) {
+  propData.rails.forEach((p, i) => {
+    p.z += dz; if (p.z > 30) p.z -= p.step;
+    setInstance(railPosts, i, p.x, .4, p.z);
+    setInstance(railBars, i, p.x, .65, p.z);
+  });
+  propData.trees.forEach((t, i) => {
+    t.z += dz; if (t.z > 30) t.z -= t.step;
+    setInstance(trunks, i, t.x, 1.5 * t.s, t.z, t.s);
+    if (t.pine) {
+      setInstance(canopies, i, t.x, -100, t.z, .001);
+      for (let k = 0; k < 3; k++) setInstance(pines, i * 3 + k, t.x, (3 + k * 1.5) * t.s, t.z, t.s * (1 - k * .25));
+    } else {
+      setInstance(canopies, i, t.x, 3.8 * t.s, t.z, t.s, 1.3 * t.s, t.s);
+      for (let k = 0; k < 3; k++) setInstance(pines, i * 3 + k, t.x, -100, t.z, .001);
+    }
+  });
+  propData.lamps.forEach((p, i) => {
+    p.z += dz; if (p.z > 30) p.z -= p.step;
+    setInstance(lampPoles, i, p.x, 4, p.z);
+  });
+  [railPosts, railBars, trunks, canopies, pines, lampPoles].forEach(m => m.instanceMatrix.needsUpdate = true);
+}
+updateProps(0);
+
+// Environment dressing: four extra instanced sets, toggled by preset. This is
+// how the game gets suburb/desert/city/coast variety without new downloads.
+const lampHeadMat = new THREE.MeshBasicMaterial({ color: 0x554d38 });
+const lampHeads = new THREE.InstancedMesh(new THREE.SphereGeometry(.22, 10, 8), lampHeadMat, LAMPS);
+lampHeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lampHeads.frustumCulled = false; scene.add(lampHeads);
+const buildingTex = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#171c24'; g.fillRect(0, 0, w, h);
+  for (let y = 12; y < h - 12; y += 22) for (let x = 10; x < w - 10; x += 20) {
+    g.fillStyle = Math.random() < .58 ? '#ffd98a' : '#26384c'; g.fillRect(x, y, 11, 13);
+  }
+}, 1, 1);
+const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0),
+  new THREE.MeshStandardMaterial({ map: buildingTex, emissive: 0xffc978, emissiveMap: buildingTex, emissiveIntensity: .55, roughness: .85 }), 40);
+const houseBodies = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0),
+  new THREE.MeshStandardMaterial({ color: 0xd8cfc0, roughness: .9 }), 28);
+const houseRoofs = new THREE.InstancedMesh(new THREE.ConeGeometry(.78, .45, 4).translate(0, .22, 0).rotateY(Math.PI / 4),
+  new THREE.MeshStandardMaterial({ color: 0x7a3f32, roughness: .9, flatShading: true }), 28);
+const cacti = new THREE.InstancedMesh(new THREE.CylinderGeometry(.16, .22, 2.6, 7).translate(0, 1.3, 0),
+  new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: .9 }), 42);
+const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.8, 0),
+  new THREE.MeshStandardMaterial({ color: 0x8a5a42, roughness: 1, flatShading: true }), 42);
+[buildings, houseBodies, houseRoofs, cacti, rocks].forEach(m => {
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = m !== buildings; scene.add(m);
+});
+const envProps = { buildings: [], houses: [], desert: [] };
+for (let i = 0; i < 40; i++) envProps.buildings.push({ x: (i % 2 ? 1 : -1) * (19 + (i % 5) * 5), z: -i * 17 + 25, step: 680, w: 10 + (i % 4) * 2.5, h: 18 + ((i * 13) % 38), d: 11 + (i % 3) * 3 });
+for (let i = 0; i < 28; i++) envProps.houses.push({ x: (i % 2 ? 1 : -1) * (17 + (i % 4) * 5), z: -i * 24 + 25, step: 672, w: 7 + (i % 3), h: 3.4 + (i % 2) * .7, d: 7 });
+for (let i = 0; i < 42; i++) envProps.desert.push({ x: (i % 2 ? 1 : -1) * (11 + (i % 7) * 4.5), z: -i * 16 + 25, step: 672, s: .7 + (i % 5) * .22 });
+function updateEnvProps(dz) {
+  propData.lamps.forEach((p, i) => setInstance(lampHeads, i, p.x - Math.sign(p.x) * .75, 7.85, p.z));
+  lampHeads.instanceMatrix.needsUpdate = true;
+  envProps.buildings.forEach((p, i) => { p.z += dz; if (p.z > 35) p.z -= p.step; setInstance(buildings, i, p.x, 0, p.z, p.w, p.h, p.d); });
+  envProps.houses.forEach((p, i) => {
+    p.z += dz; if (p.z > 35) p.z -= p.step;
+    setInstance(houseBodies, i, p.x, 0, p.z, p.w, p.h, p.d);
+    setInstance(houseRoofs, i, p.x, p.h, p.z, p.w * 1.08, 3.2, p.d * 1.08);
+  });
+  envProps.desert.forEach((p, i) => {
+    p.z += dz; if (p.z > 35) p.z -= p.step;
+    setInstance(cacti, i, p.x, 0, p.z, p.s);
+    setInstance(rocks, i, -p.x * .82, .25 * p.s, p.z - 7, p.s, p.s * .65, p.s);
+  });
+  [buildings, houseBodies, houseRoofs, cacti, rocks].forEach(m => m.instanceMatrix.needsUpdate = true);
+}
+updateEnvProps(0);
+
+// ---------- cars ----------
+// side profile (front = +x, y up) extruded across the car's width, then turned so the front faces -z
+function sideGeo(pts, depth, bevel) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))),
+    { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 1 });
+  g.translate(0, 0, -depth / 2); g.rotateY(Math.PI / 2); g.computeVertexNormals(); return g;
+}
+function radialTex(stops) {
+  return canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); stops.forEach(([o, c]) => r.addColorStop(o, c)); g.fillStyle = r; g.fillRect(0, 0, w, w); }, 1, 1);
+}
+const G = {
+  body: sideGeo([[2.2, .32], [2.3, .6], [2.12, .84], [.9, .96], [.18, 1.4], [-.92, 1.4], [-1.72, 1.0], [-2.22, .95], [-2.3, .62], [-2.2, .32]], 1.78, .05),
+  glass: sideGeo([[.97, 1.0], [.27, 1.43], [-.96, 1.43], [-1.76, 1.03], [-1.7, .99], [.9, .97]], 1.9, 0),
+  tire: new THREE.CylinderGeometry(.34, .34, .25, 18).rotateZ(Math.PI / 2), rim: new THREE.CylinderGeometry(.22, .22, .27, 14).rotateZ(Math.PI / 2),
+  light: new THREE.BoxGeometry(.46, .13, .06), bumper: new THREE.BoxGeometry(1.92, .2, .16), grille: new THREE.BoxGeometry(.8, .14, .04),
+  blob: new THREE.PlaneGeometry(2.6, 5.4).rotateX(-Math.PI / 2)
+};
+const glowTex = radialTex([[0, 'rgba(255,255,255,1)'], [.25, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']]);
+const M = {
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x0a0f13, metalness: .2, roughness: .05, clearcoat: 1, envMapIntensity: 1.6 }),
+  tire: new THREE.MeshStandardMaterial({ color: 0x0e0e0e, roughness: .95 }),
+  rim: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: .25 }),
+  head: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6d8, emissiveIntensity: 1.2 }),
+  tail: new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff1a10, emissiveIntensity: .8 }),
+  trim: new THREE.MeshStandardMaterial({ color: 0x151517, roughness: .55 }),
+  blob: new THREE.MeshBasicMaterial({ map: radialTex([[0, 'rgba(0,0,0,.75)'], [.6, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false }),
+  glowW: new THREE.SpriteMaterial({ map: glowTex, color: 0xfff3d6, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
+  glowR: new THREE.SpriteMaterial({ map: glowTex, color: 0xff2a14, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })
+};
+const paints = [0xf2f2f0, 0x111214, 0x8a8f96, 0x9b1b1b, 0x1d3f7a, 0xc9c3b4, 0x2e4d3a, 0x5b5f66, 0xb7b9bc, 0x6b1d2a].map(c => new THREE.MeshPhysicalMaterial({ color: c, metalness: .55, roughness: .3, clearcoat: 1, clearcoatRoughness: .06 }));
+// ---------- original traffic fleet ----------
+// Seven silhouettes (sedan, hatch, SUV, pickup, van, box truck, bus) plus the
+// Kaze coupe GLB for two pool slots. Geometry is merged by material role, so
+// each procedural vehicle is ~8 meshes instead of dozens of little boxes.
+function mergeParts(parts) {
+  const pos = [], nor = [], uv = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (const part of parts) {
+    const [geo, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0] = part;
+    let g = geo.clone();
+    q.setFromEuler(e.set(rx, ry, rz));
+    m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+    g.applyMatrix4(m4);
+    if (g.index) g = g.toNonIndexed();
+    pos.push(...g.attributes.position.array);
+    nor.push(...g.attributes.normal.array);
+    if (g.attributes.uv) uv.push(...g.attributes.uv.array);
+    else for (let i = 0; i < g.attributes.position.count; i++) uv.push(0, 0);
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  out.computeBoundingSphere();
+  return out;
+}
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const cylGeo = new THREE.CylinderGeometry(.5, .5, 1, 18).rotateZ(Math.PI / 2); // axis across car (x)
+const FLEET = {
+  sedan:  { label: 'Sedã', len: 4.8, wid: 1.84, h: 1.45, wheel: .34, axles: [-1.55, 1.55], speed: 1, accel: 1.7, brake: 3.2 },
+  hatch:  { label: 'Hatch', len: 4.25, wid: 1.8, h: 1.5, wheel: .33, axles: [-1.38, 1.38], speed: 1.02, accel: 1.9, brake: 3.4 },
+  suv:    { label: 'SUV', len: 4.7, wid: 1.96, h: 1.78, wheel: .39, axles: [-1.5, 1.5], speed: .94, accel: 1.45, brake: 2.8 },
+  pickup: { label: 'Picape', len: 5.3, wid: 1.98, h: 1.84, wheel: .4, axles: [-1.72, 1.72], speed: .9, accel: 1.3, brake: 2.6 },
+  van:    { label: 'Van', len: 5.1, wid: 2.0, h: 2.08, wheel: .37, axles: [-1.68, 1.68], speed: .86, accel: 1.15, brake: 2.4 },
+  truck:  { label: 'Caminhão baú', len: 7.6, wid: 2.45, h: 3.1, wheel: .47, axles: [-2.75, 1.85, 2.95], speed: .72, accel: .75, brake: 1.8 },
+  bus:    { label: 'Ônibus', len: 9.2, wid: 2.5, h: 3.0, wheel: .48, axles: [-3.15, 3.0], speed: .76, accel: .8, brake: 1.9 },
+  coupe:  { label: 'Kaze RS', len: 4.68, wid: 1.90, h: 1.39, wheel: .36, axles: [-1.31, 1.31], speed: 1.08, accel: 2.1, brake: 3.6 }
+};
+function fleetGeometry(type) {
+  const d = FLEET[type], L = d.len, W = d.wid, H = d.h, parts = { paint: [], glass: [], trim: [], tire: [], rim: [], head: [], brake: [], chrome: [], cargo: [] };
+  const add = (role, geo, x, y, z, sx, sy, sz, rx, ry, rz) => parts[role].push([geo, x, y, z, sx, sy, sz, rx, ry, rz]);
+  const box = (role, w, h, dep, x, y, z, rx = 0, ry = 0, rz = 0) => add(role, boxGeo, x, y, z, w, h, dep, rx, ry, rz);
+  const profile = (role, pts, width) => add(role, sideGeo(pts, width, .035), 0, 0, 0);
+  // wheels, dark arches and hubcaps
+  for (const z of d.axles) for (const side of [-1, 1]) {
+    const x = side * (W / 2 - .1);
+    add('trim', cylGeo, side * (W / 2 - .035), d.wheel, z, .07, (d.wheel + .09) * 2, (d.wheel + .09) * 2);
+    add('tire', cylGeo, x, d.wheel, z, .26, d.wheel * 2, d.wheel * 2);
+    add('rim', cylGeo, x + side * .015, d.wheel, z, .28, d.wheel * 1.18, d.wheel * 1.18);
+    add('trim', cylGeo, x + side * .035, d.wheel, z, .29, d.wheel * .34, d.wheel * .34);
+  }
+  const lights = (frontY, rearY, spread = W * .34, w = .42) => {
+    for (const side of [-1, 1]) {
+      box('head', w, .14, .06, side * spread, frontY, -L / 2 - .015);
+      box('brake', w, .16, .06, side * spread, rearY, L / 2 + .015);
+      box('trim', .05, .16, .3, side * (W / 2 + .06), Math.min(H - .28, frontY + .42), -L / 2 + .72); // mirrors
+    }
+    box('trim', W * .42, .16, .05, 0, frontY - .18, -L / 2 - .02); // grille
+    box('chrome', .44, .12, .035, 0, rearY - .28, L / 2 + .025); // blank plate
+  };
+  const seams = (y = H * .58, len = L * .72) => { for (const side of [-1, 1]) box('trim', .018, .025, len, side * (W / 2 + .012), y, 0); };
+  if (type === 'sedan') {
+    profile('paint', [[2.35,.3],[2.42,.58],[2.2,.82],[.95,.94],[.25,1.42],[-.95,1.42],[-1.75,1.0],[-2.3,.94],[-2.42,.6],[-2.32,.3]], W - .12);
+    profile('glass', [[.98,.98],[.32,1.4],[-.92,1.4],[-1.68,1.02],[-1.6,.97],[.9,.96]], W - .02);
+    lights(.72, .82); seams(.68);
+  } else if (type === 'hatch') {
+    profile('paint', [[2.05,.3],[2.14,.58],[1.95,.84],[.82,.96],[.2,1.47],[-1.25,1.47],[-1.95,1.05],[-2.12,.62],[-2.02,.3]], W - .12);
+    profile('glass', [[.86,.98],[.28,1.44],[-1.2,1.44],[-1.82,1.06],[-1.72,1.0],[.78,.97]], W - .02);
+    box('trim', W * .72, .07, .34, 0, 1.5, 1.42, .16); lights(.72, .9); seams(.7, 2.9);
+  } else if (type === 'suv') {
+    profile('paint', [[2.28,.34],[2.36,.72],[2.12,1.02],[.95,1.12],[.45,1.74],[-1.72,1.74],[-2.25,1.35],[-2.36,.68],[-2.26,.34]], W - .12);
+    profile('glass', [[1.0,1.14],[.55,1.7],[-1.66,1.7],[-2.08,1.3],[-1.98,1.14],[.9,1.12]], W - .02);
+    for (const side of [-1, 1]) box('chrome', .05, .05, 2.5, side * .68, 1.82, .45); // roof rails
+    box('trim', W * .9, .18, .12, 0, .48, -L / 2); box('trim', W * .9, .18, .12, 0, .48, L / 2);
+    lights(.92, 1.05, W * .36, .46); seams(.92, 3.5);
+  } else if (type === 'pickup') {
+    profile('paint', [[2.58,.36],[2.66,.78],[2.38,1.08],[1.15,1.16],[.72,1.8],[-.72,1.8],[-.9,1.12],[-2.58,1.12],[-2.66,.62],[-2.56,.36]], W - .12);
+    profile('glass', [[1.18,1.18],[.8,1.76],[-.66,1.76],[-.8,1.18]], W - .02);
+    box('trim', W - .24, .08, 1.62, 0, 1.08, 1.72); // open bed floor
+    for (const side of [-1, 1]) box('paint', .1, .34, 1.72, side * (W / 2 - .08), 1.25, 1.72);
+    box('paint', W - .1, .34, .1, 0, 1.25, 2.58);
+    box('chrome', W * .78, .16, .1, 0, .52, -L / 2 - .02); lights(.92, .92, W * .37, .44); seams(.86, 3.8);
+  } else if (type === 'van') {
+    profile('paint', [[2.48,.34],[2.56,.86],[2.28,1.38],[1.72,2.02],[-2.32,2.02],[-2.56,1.72],[-2.56,.48],[-2.44,.34]], W - .12);
+    box('glass', W - .28, .72, .06, 0, 1.55, -2.28, -.42);
+    for (const side of [-1, 1]) {
+      box('glass', .035, .58, 2.7, side * (W / 2 + .01), 1.58, .55);
+      box('trim', .025, 1.25, .035, side * (W / 2 + .018), 1.05, -1.15);
+      box('trim', .025, .035, 1.7, side * (W / 2 + .018), .82, .15);
+    }
+    box('glass', W - .34, .66, .05, 0, 1.55, L / 2 + .01);
+    lights(.78, .92, W * .37, .4); seams(.62, 4.2);
+  } else if (type === 'truck') {
+    // cab (front, -z) + tall cargo box; painted stripe ties it to the fleet colour
+    profile('paint', [[3.72,.42],[3.8,1.0],[3.55,1.55],[2.95,2.28],[1.55,2.28],[1.42,.55],[1.55,.42]], W - .28);
+    box('glass', W - .62, .72, .06, 0, 1.82, -3.48, -.28);
+    for (const side of [-1, 1]) box('glass', .04, .62, 1.05, side * ((W - .28) / 2 + .01), 1.82, -2.55);
+    box('cargo', W, 2.55, 5.25, 0, 1.72, 1.12);
+    box('paint', W + .025, .34, 5.28, 0, 1.02, 1.12);
+    box('trim', .035, 2.2, .04, 0, 1.72, L / 2 + .025);
+    box('chrome', W * .72, .34, .08, 0, .72, -L / 2 - .02);
+    for (const side of [-1, 1]) box('trim', .5, .62, .06, side * .82, .48, 3.55); // mudflaps
+    lights(1.02, .72, W * .36, .42);
+  } else if (type === 'bus') {
+    profile('paint', [[4.52,.38],[4.6,1.15],[4.38,2.72],[3.9,2.96],[-4.25,2.96],[-4.6,2.55],[-4.6,.55],[-4.48,.38]], W - .14);
+    box('glass', W - .3, .92, .06, 0, 2.18, -4.5, -.1);
+    for (const side of [-1, 1]) {
+      box('glass', .04, .82, 7.4, side * (W / 2 + .012), 2.18, .25);
+      box('trim', .03, .16, 8.2, side * (W / 2 + .018), 1.55, 0);
+      box('chrome', .03, .08, 8.2, side * (W / 2 + .018), .72, 0);
+    }
+    box('head', 1.25, .28, .05, 0, 2.78, -4.56); // destination sign, blank
+    box('glass', .72, 1.65, .04, W / 2 - .42, 1.28, -3.65);
+    lights(.86, 1.0, W * .37, .46);
+  }
+  const out = {};
+  for (const [role, list] of Object.entries(parts)) if (list.length) out[role] = mergeParts(list);
+  return out;
+}
+const fleetGeoCache = {};
+const fleetPaints = [0xf2f2f0, 0x15171a, 0x8a8f96, 0xc1272d, 0x1d5fa8, 0xf2b705, 0x1f8a70, 0xe86a17, 0x6c3fa0, 0x2e4d3a, 0xb7b9bc, 0x7a1f2b]
+  .map(c => new THREE.MeshPhysicalMaterial({ color: c, metalness: .45, roughness: .3, clearcoat: .85, clearcoatRoughness: .08, envMapIntensity: 1.1 }));
+M.cargo = new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: .62, metalness: .08, envMapIntensity: .7 });
+function makeFleetVehicle(type, paintIndex) {
+  const d = FLEET[type], g = new THREE.Group();
+  const paint = fleetPaints[paintIndex % fleetPaints.length];
+  const brake = M.tail.clone();
+  const mats = { paint, glass: M.glass, trim: M.trim, tire: M.tire, rim: M.rim, head: M.head, brake, chrome: M.chrome || (M.chrome = new THREE.MeshStandardMaterial({ color: 0xd7dade, metalness: 1, roughness: .22, envMapIntensity: 1.3 })), cargo: M.cargo };
+  if (type !== 'coupe') {
+    fleetGeoCache[type] ||= fleetGeometry(type);
+    for (const [role, geo] of Object.entries(fleetGeoCache[type])) {
+      const mesh = new THREE.Mesh(geo, mats[role]);
+      mesh.castShadow = role === 'paint' || role === 'cargo';
+      mesh.userData.fallbackPart = true;
+      g.add(mesh);
+    }
+  }
+  const blob = new THREE.Mesh(G.blob, M.blob);
+  blob.scale.set((d.wid + .75) / 2.6, 1, (d.len + .85) / 5.4);
+  blob.position.y = .018; blob.renderOrder = -1; blob.userData.fallbackPart = true; g.add(blob);
+  const tailGlow = M.glowR.clone(), headGlow = M.glowW.clone();
+  for (const side of [-1, 1]) {
+    const tg = new THREE.Sprite(tailGlow); tg.position.set(side * d.wid * .34, Math.min(1.05, d.h * .48), d.len / 2 + .03); tg.scale.set(.42, .26, 1); g.add(tg);
+    const hg = new THREE.Sprite(headGlow); hg.position.set(side * d.wid * .34, Math.min(1.0, d.h * .46), -d.len / 2 - .03); hg.scale.set(.42, .26, 1); g.add(hg);
+  }
+  g.userData = { on: false, type, label: d.label, len: d.len, wid: d.wid, h: d.h, paint: paint.color.getHex(), brakeMat: brake, tailGlow, headGlow };
+  addSignals(g);
+  g.userData.sig.forEach((sp, k) => { sp.position.set((k ? 1 : -1) * (d.wid / 2 - .14), Math.min(1.05, d.h * .5), d.len / 2 + .03); sp.scale.set(.30, .22, 1); });
+  return g;
+}
+
+function makeCar(paint) {
+  const g = new THREE.Group(); g.userData.procedural = true;
+  const add = (geo, mat, x, y, z, shadow = false) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.userData.fallbackPart = true; g.add(m); return m; };
+  add(G.blob, M.blob, 0, .02, 0).renderOrder = -1;
+  add(G.body, paint, 0, 0, 0, true);
+  add(G.glass, M.glass, 0, 0, 0);
+  for (const x of [-.9, .9]) for (const z of [-1.38, 1.4]) { add(G.tire, M.tire, x, .34, z); add(G.rim, M.rim, x, .34, z); }
+  for (const x of [-.62, .62]) {
+    add(G.light, M.head, x, .7, -2.29); add(G.light, M.tail, x, .8, 2.29);
+    const hw = new THREE.Sprite(M.glowW); hw.position.set(x, .7, -2.4); hw.scale.setScalar(1.1); g.add(hw);
+    const tr = new THREE.Sprite(M.glowR); tr.position.set(x, .8, 2.4); tr.scale.setScalar(.8); g.add(tr);
+  }
+  add(G.grille, M.trim, 0, .5, -2.33);
+  add(G.bumper, M.trim, 0, .36, -2.3); add(G.bumper, M.trim, 0, .36, 2.3);
+  return g;
+}
+
+// player car (exterior cameras only since v7)
+const playerPaint = new THREE.MeshPhysicalMaterial({ color: 0xc0121a, metalness: .7, roughness: .22, clearcoat: 1, clearcoatRoughness: .05 });
+const player = makeCar(playerPaint);
+scene.add(player);
+// v7: first-person cockpit removed (Peri verdict: no roof/doors, dash/hood
+// structure wrong). Exterior cameras only; the interior GLB is no longer
+// loaded (file kept in the repo), saving its download.
+const headSpots = [-.62, .62].map(x => {
+  const l = new THREE.SpotLight(0xfff0d8, 0, 130, .5, .6, 1.2);
+  l.position.set(x * .94, .56, -2.12); l.target.position.set(x * 2.5, 0, -40); player.add(l, l.target); return l;
+});
+let tailBase = .3, brakeRun = 1.15, brakeRunFactor = 2, brakeMax = 9, headMat = null, brakeMat = null, drlMat = null, indMatL = null, indMatR = null, playerPaintMat = null, playerRimMat = null, playerCaliperMat = null;
+const playerDims = { len: 4.64, wid: 1.82 }; // updated per garage car (Ranchero 5.16 x 1.96)
+M.glowO = new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a1a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+function addSignals(car) { // rear indicator glows, toggled per side
+  car.userData.sig = [-1, 1].map(s => { const sp = new THREE.Sprite(M.glowO); sp.position.set(s * .67, .85, 2.22); sp.scale.set(.16, .13, 1); /* inside taillamp bounds */ sp.visible = false; car.add(sp); return sp; });
+}
+addSignals(player);
+
+const traffic = [];
+const FLEET_POOL = ['sedan','hatch','suv','sedan','pickup','van','hatch','suv','truck','bus','sedan','pickup','coupe','coupe'];
+FLEET_POOL.forEach((type, i) => {
+  const c = type === 'coupe' ? makeCar(paints[i % paints.length]) : makeFleetVehicle(type, i * 3 + 1);
+  if (type === 'coupe') {
+    const tg = M.glowR.clone(), hg = M.glowW.clone();
+    c.traverse(o => { if (o.isSprite && o.material === M.glowR) o.material = tg; if (o.isSprite && o.material === M.glowW) o.material = hg; });
+    Object.assign(c.userData, { on: false, type, label: FLEET.coupe.label, len: FLEET.coupe.len, wid: FLEET.coupe.wid, h: FLEET.coupe.h, paint: paints[i % paints.length].color.getHex(), tailGlow: tg, headGlow: hg });
+    addSignals(c);
+  }
+  c.visible = false;
+  traffic.push(c); scene.add(c);
+});
+
+// ---------- rain ----------
+const RAIN = 1800, rainPos = new Float32Array(RAIN * 6);
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xaab4c0, transparent: true, opacity: .45 }));
+rain.frustumCulled = false; scene.add(rain);
+for (let i = 0; i < RAIN; i++) { const x = (Math.random() - .5) * 40, y = Math.random() * 20, z = -Math.random() * 60 + 8; rainPos.set([x, y, z, x, y - .6, z + .25], i * 6); }
+
+// ---------- audio (synthesized) ----------
+let ac, eng, eng2, sub, engGain, filt, rainGain, screechGain, windGain, exhGain, exhFilt, lfo, lfoDepth, g2Node, subNode, audioCar = '';
+function initAudio() {
+  if (ac) return ac.resume();
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+    filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 600; filt.Q.value = 4;
+    engGain = ac.createGain(); engGain.gain.value = .0; filt.connect(engGain).connect(master);
+    eng = ac.createOscillator(); eng.type = 'sawtooth'; eng2 = ac.createOscillator(); eng2.type = 'square';
+    sub = ac.createOscillator(); sub.type = 'sine';
+    g2Node = ac.createGain(); g2Node.gain.value = .35;
+    subNode = ac.createGain(); subNode.gain.value = .12;
+    eng.connect(filt); eng2.connect(g2Node).connect(filt); sub.connect(subNode).connect(filt);
+    eng.start(); eng2.start(); sub.start();
+    // idle lope / burble: LFO wobbling engine gain (deep on the V8, off on the Kaze)
+    lfo = ac.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 9;
+    lfoDepth = ac.createGain(); lfoDepth.gain.value = 0;
+    lfo.connect(lfoDepth).connect(engGain.gain); lfo.start();
+    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const rf = ac.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 3000; rf.Q.value = .5;
+    rainGain = ac.createGain(); rainGain.gain.value = 0; src.connect(rf).connect(rainGain).connect(master); src.start();
+    const noiseVoice = (type, freq, q) => { const n = ac.createBufferSource(); n.buffer = buf; n.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = freq; fl.Q.value = q; const g = ac.createGain(); g.gain.value = 0; n.connect(fl).connect(g).connect(master); n.start(); g.userFilter = fl; return g; };
+    screechGain = noiseVoice('bandpass', 1900, 9); // tyre squeal
+    windGain = noiseVoice('lowpass', 500, .7);    // wind + road roar
+    exhGain = noiseVoice('lowpass', 420, .8);     // exhaust breath (V8 rumble / sporty rasp)
+    exhFilt = exhGain.userFilter;
+    initAudio.noise = buf; initAudio.master = master;
+  } catch (e) { ac = null; }
+}
+function crashSound() {
+  if (!ac) return;
+  const s = ac.createBufferSource(); s.buffer = initAudio.noise; const g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 900; g.gain.setValueAtTime(1.2, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + 1.2);
+  s.connect(f).connect(g).connect(initAudio.master); s.start(); s.stop(ac.currentTime + 1.3);
+}
+
+// ---------- near-miss sequence scorer (pure state machine, unit-tested) ----------
+// [scorer:start]
+function createNearMissScorer() {
+  let count = 0, reward = 0, age = 99; // age = seconds since last near miss
+  const active = () => count > 0 && age <= 3;
+  return {
+    tick(dt) { age += dt; if (!active()) { count = 0; reward = 0; } },
+    reset() { count = 0; reward = 0; age = 99; },
+    get count() { return active() ? count : 0; },
+    get reward() { return active() ? reward : 0; },
+    get timeLeft() { return active() ? Math.max(0, 3 - age) : 0; },
+    nextReward(wrongWay) { // what the next near miss would pay from here
+      if (!active()) return 100;
+      if (wrongWay) return Math.min(1600, reward + 200);
+      return reward < 800 ? Math.min(800, reward + 100) : reward; // locked above 800 on own lane
+    },
+    nearMiss(wrongWay) {
+      if (!active()) { count = 1; reward = 100; }
+      else {
+        count++;
+        if (wrongWay) reward = Math.min(1600, reward + 200);
+        else if (reward < 800) reward = Math.min(800, reward + 100);
+        // own lane at/above 800: reward locks at its current value (may exceed
+        // 800 after wrong-way steps); sequence stays alive for a return to
+        // wrong-way, where +200 steps resume toward 1600.
+      }
+      age = 0;
+      return { count, reward };
+    }
+  };
+}
+// distance-score multiplier: speed tiers, wrong-way doubles on top (max x10).
+// Near-miss rewards above are fixed values and are NOT multiplied by this.
+function speedMultiplier(kmh) {
+  return kmh >= 220 ? 5 : kmh >= 180 ? 4 : kmh >= 140 ? 3 : kmh >= 100 ? 2 : 1;
+}
+function distanceMultiplier(kmh, wrongWay) {
+  const speed = speedMultiplier(kmh), wrong = wrongWay ? 2 : 1;
+  return { speed, wrong, total: speed * wrong };
+}
+// [scorer:end]
+const scorer = createNearMissScorer();
+const wrongWayNow = () => S.mode === 2 && S.x < 0; // left half = oncoming lanes in two-way mode
+
+// ---------- state ----------
+const S = { mode: 1, env: 'suburb', weather: 'sun', cam: 'chase', v: 0, x: laneX(2), steer: 0, dist: 0, pts: 0, running: false, best: 0, shake: 0,
+  gear: 0, rpm: IDLE, shiftT: 0, psi: 0, delta: 0, lat: 0, long: 0, slip: 0, wheelAng: 0, roll: 0, pitch: 0, crashed: false };
+const input = { gas: false, brake: false, kSteer: 0, touchSteer: null, tilt: null, btnSteer: 0 };
+
+const ENVIRONMENTS = {
+  suburb: { label: 'Subúrbio', weather: 'sun', fog: 0xbfd2e2, fogNear: 60, fogFar: 520, top: 0x3d7fc8, bot: 0xd6e4ee, sunCol: 0xfff0d0, sun: 2.6, hemi: .3, sunColor: 0xfff1d6, sunDir: [.4,.5,-.77], exposure: 1, lights: 0, tail: .3, road: 0xffffff, rough: 1, metal: 0, grass: 0xffffff, shoulder: 0xffffff, mountain: 0x8fa0ae, lamp: 0x554d38, trees: true, houses: true, buildings: false, desert: false, photoSky: true },
+  desert: { label: 'Deserto ao pôr do sol', weather: 'sun', fog: 0xd98a5a, fogNear: 45, fogFar: 430, top: 0x34265e, bot: 0xff9a3c, sunCol: 0xffb36b, sun: 2.15, hemi: .38, sunColor: 0xff9a4d, sunDir: [.72,.18,-.67], exposure: 1.08, lights: 2.6, tail: .75, road: 0xd8b49a, rough: .92, metal: 0, grass: 0xd99058, shoulder: 0xe0aa72, mountain: 0x9a5a48, lamp: 0xffb36b, trees: false, houses: false, buildings: false, desert: true, photoSky: false },
+  urban: { label: 'Cidade à noite · chuva', weather: 'rain', fog: 0x101a28, fogNear: 18, fogFar: 300, top: 0x01030a, bot: 0x16243a, sunCol: 0x000000, sun: .12, hemi: .18, sunColor: 0x9fb4ff, sunDir: [-.35,.65,-.67], exposure: 1.18, lights: 7, tail: 1, road: 0x59616b, rough: .24, metal: .42, grass: 0x395044, shoulder: 0x59616b, mountain: 0x0e1420, lamp: 0xffd98a, trees: false, houses: false, buildings: true, desert: false, photoSky: false },
+  coast: { label: 'Litoral', weather: 'sun', fog: 0xbfe8e2, fogNear: 70, fogFar: 560, top: 0x1687c8, bot: 0xc9f2ef, sunCol: 0xfff6d8, sun: 2.75, hemi: .38, sunColor: 0xfff6d8, sunDir: [-.55,.62,-.56], exposure: 1.03, lights: 0, tail: .3, road: 0xffffff, rough: .96, metal: 0, grass: 0x9fc46a, shoulder: 0xe6d3a3, mountain: 0x6f9a9c, lamp: 0x554d38, trees: true, houses: true, buildings: false, desert: false, photoSky: true }
+};
+const ENV_ORDER = ['suburb', 'desert', 'urban', 'coast'];
+function applyWeather() { // environment preset; S.weather remains the physics state
+  const env = ENVIRONMENTS[S.env] || ENVIRONMENTS.suburb;
+  S.weather = env.weather;
+  const rainy = S.weather === 'rain', sunny = !rainy;
+  scene.fog = new THREE.Fog(env.fog, env.fogNear, env.fogFar);
+  skyMat.uniforms.top.value.set(env.top); skyMat.uniforms.bot.value.set(env.bot);
+  skyMat.uniforms.sunCol.value.set(env.sunCol);
+  sunDir.set(...env.sunDir).normalize();
+  sun.intensity = env.sun; hemi.intensity = env.hemi; sun.castShadow = env.sun > .5;
+  sun.color.set(env.sunColor);
+  if (envRain) envRain.dispose();
+  envRain = !env.photoSky || !hdrEnv ? envTex(S.env) : null;
+  scene.environment = envRain || hdrEnv;
+  scene.background = env.photoSky && hdrSky ? hdrSky : null; sky.visible = !scene.background;
+  renderer.toneMappingExposure = env.exposure;
+  headSpots.forEach(l => l.intensity = env.lights);
+  tailBase = env.tail;
+  roadMat.roughness = env.rough; roadMat.metalness = env.metal; // wet city asphalt mirrors sky and lights
+  roadMat.color.set(env.road);
+  grassMat.color.set(env.grass); shoulderMat.color.set(env.shoulder);
+  mtnMat.color.set(env.mountain); lampHeadMat.color.set(env.lamp);
+  [trunks, canopies, pines].forEach(m => m.visible = env.trees);
+  houseBodies.visible = houseRoofs.visible = env.houses;
+  buildings.visible = env.buildings;
+  cacti.visible = rocks.visible = env.desert;
+  rain.visible = rainy; M.head.emissiveIntensity = sunny && !env.lights ? 1.2 : 2.6;
+  M.glowW.opacity = env.lights ? .9 : .18;
+  if (headMat) headMat.emissiveIntensity = env.lights ? 6 : 1;
+  if (drlMat) drlMat.emissiveIntensity = env.lights ? 4.5 : 2.2;
+  const next = ENVIRONMENTS[ENV_ORDER[(ENV_ORDER.indexOf(S.env) + 1) % ENV_ORDER.length]];
+  $('wx').textContent = next.label;
+  document.querySelectorAll('#envs button').forEach(b => b.classList.toggle('sel', b.dataset.e === S.env));
+  if (rainGain) rainGain.gain.value = rainy ? .18 : 0;
+}
+// [traffic-mode:start]
+// Lane discipline: one-way = every lane travels with the player; two-way =
+// lanes 0-1 (left half) are oncoming, lanes 2-3 travel with the player.
+// A traffic car's direction is a pure function of (mode, lane) -- never a
+// leftover from the previous mode. Switching modes used to leave same-
+// direction NPCs sitting in lanes 0-1 after switching to two-way, driving
+// head-on into the newly spawned oncoming traffic (and vice versa).
+const laneOncoming = (mode, lane) => mode === 2 && lane < LANES / 2;
+function trafficDesiredSpeed(u, lane, oncoming) {
+  const rank = S.mode === 2 ? lane - 2 : lane; // keep-right: left lanes faster
+  return (oncoming ? 20 + Math.random() * 7 : 33 - rank * 3.5 + Math.random() * 5) * FLEET[u.type].speed;
+}
+// Immediately remap every active NPC to the new mode: flip direction where
+// the lane's meaning changed, cancel any pending lane change, snap back to
+// the lane centre (no straddling the centre line mid-change), recycle cars
+// that would flip right on top of the player, and recycle any that end up
+// too close to a same-lane neighbour after the flip.
+function remapTrafficForMode() {
+  for (const c of traffic) {
+    const u = c.userData; if (!u.on) continue;
+    u.next = undefined; u.sigDir = 0; u.sigT = 0; u.braking = false;
+    if (!(u.lane >= 0 && u.lane < LANES)) { u.on = false; c.visible = false; continue; }
+    const oncoming = laneOncoming(S.mode, u.lane);
+    if (u.oncoming !== oncoming) {
+      if (Math.abs(c.position.z) < 38 && Math.abs(c.position.x - S.x) < (u.wid + playerDims.wid) / 2 + 1.4) {
+        u.on = false; c.visible = false; continue; // would flip into an unavoidable head-on/rear-end
+      }
+      u.oncoming = oncoming;
+      u.vd = trafficDesiredSpeed(u, u.lane, oncoming);
+      u.v = oncoming ? u.vd : u.vd * .9;
+      u.passed = c.position.z > 0; u.prevZ = c.position.z;
+    }
+    c.position.x = laneX(u.lane);
+    c.rotation.y = u.oncoming ? Math.PI : 0;
+  }
+  // same lane now always means same direction; keep a safe gap between them
+  for (let lane = 0; lane < LANES; lane++) {
+    const kept = [];
+    const inLane = traffic.filter(c => c.userData.on && c.userData.lane === lane)
+      .sort((a, b) => Math.abs(b.position.z) - Math.abs(a.position.z)); // keep the farthest from the player
+    for (const c of inLane) {
+      const u = c.userData;
+      if (kept.some(o => Math.abs(o.position.z - c.position.z) < (o.userData.len + u.len) / 2 + 9)) { u.on = false; c.visible = false; }
+      else kept.push(c);
+    }
+  }
+}
+// [traffic-mode:end]
+function applyMode() {
+  if (markMat.map) markMat.map.dispose();
+  markMat.map = roadTex(S.mode === 2); markMat.needsUpdate = true;
+  remapTrafficForMode();
+}
+function applyCam() {
+  // Exterior views only: chase near, chase far, hood (actual CC0 hood).
+  if (!['chase', 'far', 'hood'].includes(S.cam)) S.cam = 'chase';
+  player.children.forEach(c => { if (c.name === 'RancheroContact') { c.visible = garage.car === 'ranchero' && !!carStates.ranchero; return; } c.visible = !c.userData.carModel || c === carModel; });
+  document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('sel', b.dataset.c === S.cam));
+  camera.fov = S.cam === 'hood' ? 68 : 60; camera.updateProjectionMatrix();
+}
+
+function reset() {
+  // Fresh run without reloading: speed/score/distance/sequence/traffic all
+  // reset; car, garage, mode, environment and camera selections are kept.
+  Object.assign(S, { v: 16, x: laneX(2), steer: 0, dist: 0, pts: 0, shake: 0, gear: 1, rpm: IDLE, shiftT: 0,
+    psi: 0, delta: 0, lat: 0, long: 0, slip: 0, roll: 0, pitch: 0, crashed: false, paused: false });
+  traffic.forEach(c => { const u = c.userData; u.on = false; u.next = undefined; u.sigDir = 0; u.sigT = 0; u.braking = false; c.visible = false; });
+  scorer.reset();
+  spawnT = 0;
+  player.rotation.set(0, 0, 0);
+  $('msg').style.opacity = 0;
+}
+
+function spawn() {
+  const freePool = traffic.filter(c => !c.userData.on); if (!freePool.length) return;
+  const free = freePool[Math.floor(Math.random() * freePool.length)];
+  const lane = Math.floor(Math.random() * LANES);
+  const oncoming = laneOncoming(S.mode, lane); // direction always matches the current mode
+  const z = S.v > 8 || oncoming ? -260 - Math.random() * 120 : 40; // when crawling, faster traffic may come from behind
+  const fromBehind = z > 0;
+  if (traffic.some(c => c.userData.on && c.userData.lane === lane && Math.abs(c.position.z - z) < 24 + (c.userData.len + free.userData.len) / 2)) return;
+  // keep-right traffic: left lanes are faster (one-way lanes 0..3, two-way same-direction lanes 2..3)
+  const vd = trafficDesiredSpeed(free.userData, lane, oncoming) + (fromBehind ? 4 * FLEET[free.userData.type].speed : 0);
+  Object.assign(free.userData, { on: true, lane, oncoming, vd, v: oncoming ? vd : vd * .9, passed: false, prevZ: z, braking: false, sigDir: 0, sigT: 0, think: Math.random() });
+  free.position.set(laneX(lane), 0, z); free.rotation.y = oncoming ? Math.PI : 0; free.visible = true;
+}
+
+function flash(t) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(flash.t); flash.t = setTimeout(() => m.style.opacity = 0, 900); }
+
+function gameOver() {
+  S.running = false; S.crashed = true; S.v = 0; S.shake = .6; crashSound();
+  if (engGain) engGain.gain.value = 0;
+  S.best = Math.max(S.best, Math.floor(S.pts)); try { localStorage.setItem('rodovia-infinita-best', String(S.best)); } catch (e) {}
+  setTimeout(() => {
+    if (!S.crashed || S.running) return; // already restarted (R / Dirigir de novo)
+    $('title').textContent = 'Batida!';
+    $('sub').textContent = `Pontos: ${Math.floor(S.pts)} · ${(S.dist / 1000).toFixed(1).replace('.', ',')} km · Recorde: ${S.best}`;
+    $('go').textContent = 'Dirigir de novo'; $('menu').hidden = false; $('hud').hidden = true;
+  }, 900);
+}
+
+// ---------- traffic AI: intelligent-driver model + polite lane changes ----------
+const sameDirLanes = () => S.mode === 2 ? [2, 3] : [0, 1, 2, 3];
+function leaderOf(c, lane) { // nearest vehicle ahead in a lane (the player counts too)
+  let best = null, gap = 1e9;
+  for (const o of traffic) { const ou = o.userData; if (o === c || !ou.on || ou.oncoming || ou.lane !== lane) continue; const g = c.position.z - o.position.z; if (g > 0 && g < gap) { gap = g; best = ou; } }
+  if (Math.abs(laneX(lane) - S.x) < 2.4 && c.position.z > 0 && c.position.z < gap) { gap = c.position.z; best = { v: S.v, len: playerDims.len }; }
+  return [best, gap - (c.userData.len + (best && best.len ? best.len : playerDims.len)) / 2];
+}
+function laneClear(c, lane, back, ahead) {
+  if (Math.abs(laneX(lane) - S.x) < 2.6 && c.position.z > -ahead && c.position.z < back) return false;
+  return !traffic.some(o => o !== c && o.userData.on && !o.userData.oncoming && o.userData.lane === lane && o.position.z - c.position.z < back + (c.userData.len + o.userData.len) / 2 && c.position.z - o.position.z < ahead + (c.userData.len + o.userData.len) / 2);
+}
+function driveOncoming(c, dt) { // oncoming lane discipline: follow the car ahead, never overlap it
+  const u = c.userData; let gap = 1e9, leadV = u.vd;
+  for (const o of traffic) { const ou = o.userData; if (o === c || !ou.on || !ou.oncoming || ou.lane !== u.lane) continue;
+    const g = o.position.z - c.position.z - (ou.len + u.len) / 2; if (g > -1 && g < gap) { gap = g; leadV = ou.v; } }
+  const cap = gap < 6 ? leadV : gap < 28 ? leadV + (gap - 6) * .45 : u.vd;
+  const target = Math.min(u.vd, cap);
+  u.braking = target < u.v - .8;
+  u.v += clamp(target - u.v, -FLEET[u.type].brake * 2 * dt, FLEET[u.type].accel * dt);
+  u.v = Math.max(0, u.v);
+}
+function driveAI(c, dt) {
+  const u = c.userData;
+  if (u.oncoming || !sameDirLanes().includes(u.lane)) { // defensive: remap should have fixed this on mode switch
+    u.oncoming = laneOncoming(S.mode, u.lane);
+    if (u.oncoming) { c.rotation.y = Math.PI; return driveOncoming(c, dt); }
+  }
+  const [lead, s] = leaderOf(c, u.lane);
+  const spec = FLEET[u.type]; let a = spec.accel * (1 - (u.v / u.vd) ** 4);
+  if (lead) { const ss = 2.5 + u.v * 1.3 + u.v * (u.v - lead.v) / (2 * Math.sqrt(spec.accel * spec.brake)); a -= spec.accel * (Math.max(ss, 0) / Math.max(s, .5)) ** 2; }
+  a = clamp(a, -spec.brake * 2.4, spec.accel * 1.35); u.v = Math.max(0, u.v + a * dt); u.braking = a < -1.2;
+  // lane change: overtake a slower leader on the left, drift back right when free
+  u.think -= dt;
+  if (u.think <= 0 && Math.abs(c.position.x - laneX(u.lane)) < .2) {
+    u.think = 1 + Math.random() * 2;
+    const L = sameDirLanes(), i = L.indexOf(u.lane);
+    const left = L[i - 1], right = L[i + 1];
+    if (lead && s < 45 && lead.v < u.vd - 3 && left !== undefined && laneClear(c, left, 18, 35)) { u.sigDir = -1; u.sigT = 1.2; u.next = left; }
+    else if (right !== undefined && u.len < 6.2 && Math.random() < .3 && laneClear(c, right, 25, 50)) { u.sigDir = 1; u.sigT = 1.2; u.next = right; }
+  }
+  if (u.sigT > 0) { u.sigT -= dt; if (u.sigT <= 0 && u.next !== undefined) { u.lane = u.next; u.next = undefined; u.sigT = 2.2; } } // signal first, then move
+  const tx = laneX(u.lane), dx = tx - c.position.x, step = Math.sign(dx) * Math.min(Math.abs(dx), (u.len > 6 ? 1.05 : 1.7) * dt);
+  c.position.x += step; c.rotation.y = -step / dt * .035;
+  if (Math.abs(dx) < .05 && u.sigT <= 0) u.sigDir = 0;
+}
+
+// ---------- loop ----------
+let last = performance.now(), spawnT = 0;
+const tmp = new THREE.Vector3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const rainy = S.weather === 'rain';
+
+  if (S.running) {
+    const grip = rainy ? .62 : 1; // tyre friction coefficient
+    // --- engine & automatic gearbox ---
+    let ratio = GEARS[S.gear] * FINAL;
+    S.rpm = Math.max(IDLE, S.v / WR * ratio * 9.549);
+    if (S.shiftT > 0) S.shiftT -= dt;
+    else if (S.rpm > 7000 && S.gear < 5 && input.gas) { S.gear++; S.shiftT = .28; S.paddle = 1; S.paddleT = now; }
+    else if (S.rpm < (input.gas ? 3600 : 2200) && S.gear > 0) { S.gear--; S.shiftT = .18; S.paddle = -1; S.paddleT = now; }
+    const torque = 560 * (.55 + .45 * Math.sin(Math.PI * clamp((S.rpm - 1000) / 6900, 0, 1))); // N·m, peak ~4500 rpm
+    let Fx = input.gas && S.shiftT <= 0 && S.rpm < REDLINE ? torque * ratio / WR * .9 : -(S.rpm / 1000) * 45 * ratio / WR * .1; // drive or engine braking
+    Fx = Math.min(Fx, grip * 9.81 * MASS * .55); // rear axle traction limit
+    if (input.brake) Fx = S.v > .3 ? -grip * 9.81 * MASS * .95 : 0; // ABS keeps it at the friction limit
+    const drag = .42 * S.v * S.v + (S.v > .2 ? 190 : 0);
+    S.long = (Fx - drag) / MASS;
+    S.v = clamp(S.v + S.long * dt, 0, MAX_V);
+    // --- steering: bicycle model, less lock at speed, lateral grip limit ---
+    const target = input.kSteer !== 0 ? input.kSteer : controlMode === 'buttons' ? input.btnSteer : (input.tilt ?? input.touchSteer ?? 0);
+    S.steer += (target - S.steer) * Math.min(1, dt * 6);
+    S.delta = S.steer * .5 / (1 + S.v * S.v / 60); // full input sits near the grip limit at any speed
+    let yaw = S.v * Math.tan(S.delta) / WHEELBASE;
+    const latMax = grip * 9.81 * .95;
+    S.slip = Math.max(0, Math.abs(yaw * S.v) - latMax) / latMax;
+    if (S.slip > 0) yaw = Math.sign(yaw) * latMax / Math.max(S.v, .1);
+    S.lat = yaw * S.v;
+    S.psi += yaw * dt;
+    S.psi *= Math.exp(-dt * (Math.abs(S.steer) < .05 ? 2.2 : .5)); // road camber + driver straightening the car
+    S.psi = clamp(S.psi, -.35, .35);
+    S.x += Math.sin(S.psi) * S.v * dt;
+    const lim = ROAD_W / 2 - playerDims.wid / 2 - .14;
+    if (Math.abs(S.x) > lim) { S.x = Math.sign(S.x) * lim; S.psi *= -.3; S.v *= 1 - dt * 2.5; S.shake = .1; }
+    S.dist += S.v * dt;
+    scorer.tick(dt);
+    S.pts += S.v * dt * .1 * distanceMultiplier(S.v * 3.6, wrongWayNow()).total; // speed tiers x1-x5, wrong-way x2 on top
+
+    spawnT -= dt;
+    if (spawnT <= 0) { spawn(); spawnT = Math.max(.3, 1 - S.dist / 10000) * (S.mode === 2 ? .8 : 1); }
+
+    for (const c of traffic) {
+      const u = c.userData; if (!u.on) continue;
+      if (u.oncoming) driveOncoming(c, dt); else driveAI(c, dt);
+      c.position.z += (u.oncoming ? S.v + u.v : S.v - u.v) * dt;
+      const dx = Math.abs(c.position.x - S.x), dz = Math.abs(c.position.z);
+      if (dx < (u.wid + playerDims.wid) / 2 - .08 && dz < (u.len + playerDims.len) / 2 - .18) { gameOver(); break; }
+      if (!u.passed && u.prevZ <= 0 && c.position.z > 0) { // crossing the player plane, once per traffic car
+        u.passed = true;
+        const relOk = u.oncoming || S.v > u.v + 3; // player overtaking (or head-on pass), not being overtaken
+        if (S.v > 27 && relOk && dx < (u.wid + playerDims.wid) / 2 + 1.15) {
+          const ww = wrongWayNow(), r = scorer.nearMiss(ww);
+          S.pts += r.reward;
+          flash(`RASPÃO ×${r.count} +${r.reward}${ww ? ' · CONTRAMÃO' : ''}`);
+        }
+      }
+      u.prevZ = c.position.z;
+      if (c.position.z > 60 + u.len || c.position.z < -480) { u.on = false; c.visible = false; }
+    }
+  }
+
+  // scroll world
+  const dz = S.v * dt;
+  if (markMat.map) markMat.map.offset.y += dz / 24;
+  asphaltOffset.y += dz / 4;
+  grassTex.offset.y += dz / 8; shoulderTex.offset.y += dz / 4;
+  updateProps(dz); updateEnvProps(dz);
+
+  // player pose
+  player.position.x = S.x;
+  player.rotation.y = -S.psi;
+  // body roll (outward in turns) and pitch (squat / dive), springy
+  S.roll += (clamp(S.lat * .0075, -.06, .06) - S.roll) * Math.min(1, dt * 5);
+  S.pitch += (clamp(S.long * .006, -.05, .03) - S.pitch) * Math.min(1, dt * 5);
+  if (carModel) { carModel.rotation.z = S.roll; carModel.rotation.x = S.pitch; }
+  if (steerNode) steerNode.quaternion.copy(steerQ0).multiply(tmpQ.setFromAxisAngle(steerAxis, -S.steer * 2.4));
+  S.wheelAng += S.v * dt / WR;
+  wheels.forEach(w => { w.spin.rotation.x = -S.wheelAng; if (w.pivot) w.pivot.rotation.y = -S.delta; });
+  // lights: brake, indicators (lane change), hazards after a crash
+  const blink = (now % 760) < 380, braking = S.running && input.brake;
+  if (brakeMat) brakeMat.emissiveIntensity = braking ? brakeMax : Math.max(brakeRun, tailBase * brakeRunFactor); // per-car: Kaze 1.15/9, Ranchero .35/4.5
+  M.glowR.opacity = Math.min(1, tailBase * (braking ? 2.6 : 1));
+  const sigSide = S.crashed ? 2 : Math.abs(S.steer) > .3 ? Math.sign(S.steer) : 0;
+  player.userData.sig.forEach((sp, k) => sp.visible = blink && (sigSide === 2 || sigSide === (k ? 1 : -1)));
+  if (indMatL) indMatL.emissiveIntensity = blink && (sigSide === 2 || sigSide === -1) ? 7 : .25;
+  if (indMatR) indMatR.emissiveIntensity = blink && (sigSide === 2 || sigSide === 1) ? 7 : .25;
+  for (const c of traffic) {
+    const u = c.userData; if (!u.on) continue;
+    u.tailGlow.opacity = Math.min(1, tailBase * (u.braking ? 2.6 : 1)); if (u.headGlow) u.headGlow.opacity = ENVIRONMENTS[S.env].lights ? .85 : .12;
+    if (u.brakeMat) u.brakeMat.emissiveIntensity = u.braking ? 9 : tailBase * 2;
+    u.sig.forEach((sp, k) => sp.visible = blink && u.sigDir === (k ? 1 : -1));
+  }
+
+  // camera: FOV opens with speed for sensation, without post-processing
+  const targetFov = (S.cam === 'hood' ? 68 : 60) + clamp(S.v / MAX_V, 0, 1) * 8;
+  if (Math.abs(camera.fov - targetFov) > .01) { camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 2.5); camera.updateProjectionMatrix(); }
+  const sh = S.shake > 0 ? (S.shake -= dt, S.shake) : 0, jitter = () => (Math.random() - .5) * sh + (Math.random() - .5) * .006 * S.v / MAX_V;
+  if (S.cam === 'hood') {
+    // Just behind/above the windshield base, looking over the real CC0 hood
+    // (nose toward -Z): hood fills the lower frame, no interior geometry.
+    // v8: above/ahead of windshield base (hood top y~0.96 at z=-1.05, roof
+    // 1.39 at z=0) so near plane never crosses bodywork at max roll/pitch.
+    tmp.set(0, garage.car === 'ranchero' ? 1.44 : 1.30, garage.car === 'ranchero' ? -1.18 : -1.05).applyAxisAngle(THREE.Object3D.DefaultUp, -S.psi);
+    camera.position.set(S.x + tmp.x + jitter(), tmp.y - S.pitch * .6 + jitter(), tmp.z);
+    camera.lookAt(S.x + tmp.x - Math.sin(S.psi) * 30, .55 - S.pitch * 8, tmp.z - 30);
+    camera.rotateZ(-S.roll * .7);
+  } else if (S.cam === 'far') {
+    camera.position.set(S.x * .85 + Math.sin(S.psi) * 4 + jitter(), 3.7 + S.v / MAX_V * .4 + jitter(), (garage.car === 'ranchero' ? 12.1 : 11.2) - S.v / MAX_V * .8);
+    camera.lookAt(tmp.set(S.x - Math.sin(S.psi) * 7, 1.0, -14));
+  } else {
+    camera.position.set(S.x * .85 + Math.sin(S.psi) * 3 + jitter(), (garage.car === 'ranchero' ? 2.85 : 2.65) + S.v / MAX_V * .35 + jitter(), (garage.car === 'ranchero' ? 8.25 : 7.35) - S.v / MAX_V * .55);
+    camera.lookAt(tmp.set(S.x - Math.sin(S.psi) * 6, 1.1, -12));
+  }
+  sky.position.copy(camera.position);
+  sun.target.position.set(S.x, 0, -12); sun.position.copy(sunDir).multiplyScalar(70).add(sun.target.position);
+
+  // rain
+  if (rain.visible) {
+    for (let i = 0; i < RAIN; i++) {
+      const o = i * 6; let y = rainPos[o + 1] - 22 * dt, z = rainPos[o + 2] + dz * .6;
+      if (y < 0 || z > 10) { y = 15 + Math.random() * 5; z = -Math.random() * 60 + 8; rainPos[o] = rainPos[o + 3] = S.x + (Math.random() - .5) * 40; }
+      rainPos[o + 1] = y; rainPos[o + 4] = y - .6; rainPos[o + 2] = z; rainPos[o + 5] = z + .25 + S.v * .01;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  // engine audio: 6 gears
+  if (ac && !S.running && screechGain) { screechGain.gain.value = 0; windGain.gain.value = 0; if (exhGain) exhGain.gain.value = 0; if (lfoDepth) lfoDepth.gain.value = 0; }
+  if (ac && S.running) {
+    const t = ac.currentTime, ranch = garage.car === 'ranchero';
+    if (audioCar !== garage.car) { // voice switch on car change
+      audioCar = garage.car;
+      eng.type = ranch ? 'sawtooth' : 'sawtooth';
+      eng2.type = ranch ? 'triangle' : 'square';
+      sub.type = 'sine';
+      g2Node.gain.setTargetAtTime(ranch ? .55 : .32, t, .05);
+      subNode.gain.setTargetAtTime(ranch ? .5 : .1, t, .05);
+      filt.Q.setTargetAtTime(ranch ? 1.2 : 4, t, .05);
+    }
+    // Kaze RS: modern high-rev sporty, bright, revs to the 7600 redline.
+    // Ranchero '72: old V8 burble -- audio revs compressed to a low ceiling
+    // (~4400), deep sub, dark filter, idle lope that fades as revs/load rise.
+    // Mechanics/RPM physics are untouched; only the voicing differs.
+    const aRpm = ranch ? 650 + Math.max(0, S.rpm - IDLE) * .55 : S.rpm;
+    const f = aRpm / 60 * 2; // firing fundamental (2 pulses/rev voiced)
+    eng.frequency.setTargetAtTime(f, t, .03);
+    eng2.frequency.setTargetAtTime(ranch ? f / 2 : f * 1.5, t, .03); // V8 sub-octave vs sporty fifth
+    sub.frequency.setTargetAtTime(f / 2, t, .03);
+    filt.frequency.setTargetAtTime(ranch ? 160 + aRpm * .22 + (input.gas ? 500 : 0)
+                                         : 300 + S.rpm * .42 + (input.gas ? 1100 : 0), t, .06);
+    const load = input.gas ? 1 : .45, shiftDip = S.shiftT > 0 ? (ranch ? .22 : .4) : 1;
+    engGain.gain.setTargetAtTime((ranch ? .42 : .34) * load * shiftDip, t, .04);
+    lfo.frequency.setTargetAtTime(ranch ? 6 + aRpm / 220 : 9, t, .1);
+    lfoDepth.gain.setTargetAtTime(ranch ? .16 * clamp(1 - (aRpm - 650) / 2600, .15, 1) * load : 0, t, .1);
+    exhFilt.frequency.setTargetAtTime(ranch ? 240 + aRpm * .3 : 900 + S.rpm * .5, t, .08);
+    exhGain.gain.setTargetAtTime((ranch ? .22 : .07) * load * shiftDip, t, .06);
+    screechGain.gain.setTargetAtTime(Math.min(.3, S.slip * .5 + (input.brake && S.v > 12 ? .06 : 0)), t, .05);
+    windGain.gain.setTargetAtTime(Math.min(.25, S.v * S.v * .00005), t, .2);
+  }
+
+  $('kmh').textContent = Math.round(S.v * 3.6);
+  $('gear').textContent = S.gear + 1; $('rpm').textContent = Math.round(S.rpm / 100) * 100;
+  $('tachf').style.width = (S.rpm / REDLINE * 100).toFixed(1) + '%';
+  $('pts').textContent = Math.floor(S.pts);
+  const ww = S.running && wrongWayNow();
+  const mult = distanceMultiplier(S.v * 3.6, ww);
+  const multKey = mult.total + '/' + mult.speed + '/' + mult.wrong;
+  if (multKey !== frame.multKey) { // always visible; only touch DOM on change
+    frame.multKey = multKey;
+    $('multTotal').textContent = '×' + mult.total;
+    $('multTxt').textContent = `velocidade ×${mult.speed}` + (mult.wrong > 1 ? ' · contramão ×2' : '');
+    $('mult').classList.toggle('ww', ww);
+  }
+  const seqOn = scorer.count > 0;
+  $('seq').classList.toggle('on', seqOn);
+  if (seqOn) {
+    $('seqtxt').textContent = `RASPÃO ×${scorer.count} · próximo +${scorer.nextReward(ww)}${ww ? ' (contramão)' : ''}`;
+    $('seqfill').style.width = (scorer.timeLeft / 3 * 100).toFixed(0) + '%';
+  }
+  $('dist').textContent = (S.dist / 1000).toFixed(1).replace('.', ',') + ' km';
+  renderer.render(scene, camera);
+}
+
+// ---------- input ----------
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; updKeys(); if (e.code === 'KeyC') toggleCam(); if (e.code === 'KeyR' && !e.repeat) startRun(true); });
+addEventListener('keyup', e => { keys[e.code] = false; updKeys(); });
+function updKeys() {
+  input.kSteer = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  input.gas = !!(keys.ArrowUp || keys.KeyW || pedal.gas); input.brake = !!(keys.ArrowDown || keys.KeyS || keys.Space || pedal.brake);
+}
+const pedal = {};
+for (const id of ['gas', 'brake']) {
+  const el = $(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); pedal[id] = true; el.classList.add('on'); updKeys(); });
+  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => { pedal[id] = false; el.classList.remove('on'); updKeys(); });
+}
+// drag steering: horizontal offset from where the finger landed
+const zone = $('steerZone'); let ox = null;
+zone.addEventListener('pointerdown', e => { zone.setPointerCapture(e.pointerId); ox = e.clientX; input.touchSteer = 0; });
+zone.addEventListener('pointermove', e => { if (ox !== null) input.touchSteer = Math.max(-1, Math.min(1, (e.clientX - ox) / 90)); });
+for (const ev of ['pointerup', 'pointercancel']) zone.addEventListener(ev, () => { ox = null; input.touchSteer = null; });
+// ---------- touch control mode: tilt (default) or on-screen buttons ----------
+let controlMode = 'tilt';
+try { controlMode = localStorage.getItem('rodovia-infinita-control') || 'tilt'; } catch (e) {}
+if (!['tilt', 'buttons'].includes(controlMode)) controlMode = 'tilt';
+document.body.classList.toggle('touch', IS_TOUCH);
+function applyControl() {
+  document.body.dataset.control = controlMode;
+  document.querySelectorAll('#controls button').forEach(b => b.classList.toggle('sel', b.dataset.ctl === controlMode));
+  try { localStorage.setItem('rodovia-infinita-control', controlMode); } catch (e) {}
+  if (controlMode === 'buttons') { input.tilt = null; input.touchSteer = null; }
+  else input.btnSteer = 0;
+}
+$('controls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; controlMode = b.dataset.ctl; applyControl(); });
+applyControl();
+// directional buttons (left side); brake+gas move to the right in this mode (CSS)
+for (const [id, dir] of [['steerL', -1], ['steerR', 1]]) {
+  const el = $(id);
+  const on = e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} input.btnSteer = dir; el.classList.add('on'); };
+  const off = () => { if (input.btnSteer === dir) input.btnSteer = 0; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, off);
+}
+addEventListener('contextmenu', e => { if (IS_TOUCH) e.preventDefault(); });
+// tilt steering (landscape): gamma/beta by orientation, calibrated neutral,
+// 2-degree deadzone, full lock at ~22 degrees, smoothed.
+function showMsg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(showMsg.t);showMsg.t=setTimeout(()=>m.style.opacity=0,3500);}
+let tiltNeutral = null, tiltSmooth = 0, tiltCalibrate = false, tiltListening = false;
+function rawTiltDeg(e) {
+  const ang = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+  if (ang === 90) return e.beta;
+  if (ang === -90 || ang === 270) return e.beta == null ? null : -e.beta;
+  return e.gamma;
+}
+function onTilt(e) {
+  if (controlMode !== 'tilt') return;
+  const raw = rawTiltDeg(e);
+  if (raw == null || !isFinite(raw)) return;
+  if (tiltCalibrate || tiltNeutral === null) { tiltNeutral = raw; tiltCalibrate = false; tiltSmooth = 0; }
+  let d = raw - tiltNeutral;
+  d = Math.abs(d) < 2 ? 0 : Math.sign(d) * (Math.abs(d) - 2);
+  const target = clamp(d / 20, -1, 1);
+  tiltSmooth += (target - tiltSmooth) * .18;
+  input.tilt = Math.abs(tiltSmooth) < .02 ? 0 : tiltSmooth;
+}
+async function enableTilt() {
+  if (controlMode !== 'tilt' || !IS_TOUCH) return;
+  tiltCalibrate = true; // capture neutral from the first reading after start
+  try {
+    if (typeof DeviceOrientationEvent === 'undefined') throw new Error('unsupported');
+    if (DeviceOrientationEvent.requestPermission) {
+      if (await DeviceOrientationEvent.requestPermission() !== 'granted') throw new Error('denied');
+    }
+    if (!tiltListening) { addEventListener('deviceorientation', onTilt); tiltListening = true; }
+  } catch (e) {
+    input.tilt = null;
+    showMsg('Inclinar não autorizado: arraste na tela ou troque para Botões no menu.');
+  }
+}
+$('recal').addEventListener('click', () => { tiltCalibrate = true; showMsg('Calibrando: segure o celular na posição neutra…'); });
+
+
+// ---------- garage (paint + wheel finish, persisted) ----------
+const GARAGE_PAINTS = [
+  ['Vermelho Kaze', 0xc0121a], ['Azul meia-noite', 0x123a7a], ['Verde britânico', 0x0d5c46],
+  ['Amarelo solar', 0xf2b705], ['Laranja pôr do sol', 0xe85d04], ['Roxo neon', 0x6c2bd9],
+  ['Prata gelo', 0xc9ced4], ['Preto carbono', 0x111214], ['Turquesa Jason', 0x2e7f7a]
+];
+const GARAGE_WHEELS = [
+  ['Prata polida', 0xd7dade, 1, .16], ['Grafite', 0x4a4f55, .92, .28],
+  ['Preto fosco', 0x151517, .55, .48], ['Bronze', 0xb08d57, 1, .24]
+];
+const garage = { paint: 5, wheels: 3, car: 'kaze', rPaint: 8, rWheels: 0 }; // Kaze: roxo+bronze; Ranchero: turquesa Jason + prata polida
+try { Object.assign(garage, JSON.parse(localStorage.getItem('rodovia-infinita-garage-v2') || '{}')); } catch (e) {}
+garage.paint = clamp(garage.paint | 0, 0, GARAGE_PAINTS.length - 1);
+garage.wheels = clamp(garage.wheels | 0, 0, GARAGE_WHEELS.length - 1);
+garage.rPaint = clamp(garage.rPaint | 0, 0, GARAGE_PAINTS.length - 1);
+garage.rWheels = clamp(garage.rWheels | 0, 0, GARAGE_WHEELS.length - 1);
+let ranchPaintUniform = null, ranchRimMat = null; // set when Ranchero lazy-loads
+if (!['kaze', 'ranchero'].includes(garage.car)) garage.car = 'kaze';
+function applyGarage() {
+  const isRanch = garage.car === 'ranchero';
+  const paintIdx = isRanch ? garage.rPaint : garage.paint;
+  const wheelIdx = isRanch ? garage.rWheels : garage.wheels;
+  const [paintName, paintHex] = GARAGE_PAINTS[paintIdx];
+  const [wheelName, wheelHex, metal, rough] = GARAGE_WHEELS[wheelIdx];
+  playerPaint.color.setHex(GARAGE_PAINTS[garage.paint][1]);
+  if (playerPaintMat && playerPaintMat.userData.paintUniform)
+    playerPaintMat.userData.paintUniform.value.setHex(GARAGE_PAINTS[garage.paint][1]).convertSRGBToLinear();
+  if (ranchPaintUniform) ranchPaintUniform.value.setHex(GARAGE_PAINTS[garage.rPaint][1]).convertSRGBToLinear();
+  if (playerRimMat) { playerRimMat.color.setHex(wheelHex); playerRimMat.metalness = metal; playerRimMat.roughness = rough; }
+  if (ranchRimMat) { const [,, rm, rr] = GARAGE_WHEELS[garage.rWheels]; ranchRimMat.color.setHex(GARAGE_WHEELS[garage.rWheels][1]); ranchRimMat.metalness = rm; ranchRimMat.roughness = rr; }
+  if (playerCaliperMat) playerCaliperMat.color.setHex(paintHex === 0xc0121a ? 0xffd23f : 0xd4201a);
+  document.querySelectorAll('#paints .swatch').forEach((b, i) => b.classList.toggle('sel', i === paintIdx));
+  document.querySelectorAll('#wheelFinishes .swatch').forEach((b, i) => b.classList.toggle('sel', i === wheelIdx));
+  document.querySelectorAll('#cars button').forEach(b => b.classList.toggle('sel', b.dataset.car === garage.car));
+  $('paintLabel').textContent = isRanch ? "Pintura da Ranchero '72" : 'Pintura do Kaze RS';
+  $('garageName').textContent = isRanch ? `Ranchero '72 · ${paintName.toLowerCase()} gasto estilo Jason · rodas ${wheelName.toLowerCase()}` : `${paintName} · rodas ${wheelName.toLowerCase()}`;
+  try { localStorage.setItem('rodovia-infinita-garage-v2', JSON.stringify(garage)); } catch (e) {}
+}
+function buildGarage() {
+  const mk = (row, options, key) => {
+    const el = $(row);
+    options.forEach(([name, hex], i) => {
+      const b = document.createElement('button');
+      b.className = 'swatch'; b.title = name; b.setAttribute('aria-label', name);
+      b.style.background = `radial-gradient(circle at 32% 28%, #ffffffcc, transparent 34%), #${hex.toString(16).padStart(6, '0')}`;
+      b.addEventListener('click', () => { const k = garage.car === 'ranchero' ? (key === 'paint' ? 'rPaint' : 'rWheels') : key; garage[k] = i; applyGarage(); });
+      el.appendChild(b);
+    });
+  };
+  mk('paints', GARAGE_PAINTS, 'paint');
+  mk('wheelFinishes', GARAGE_WHEELS, 'wheels');
+  applyGarage();
+}
+buildGarage();
+$('cars').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selectCar(b.dataset.car); });
+
+// ---------- menu ----------
+function pick(rowId, attr, key, fn) {
+  $(rowId).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $(rowId).querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); S[key] = attr === 'm' ? +b.dataset[attr] : b.dataset[attr]; fn(); });
+}
+pick('modes', 'm', 'mode', applyMode); pick('envs', 'e', 'env', applyWeather); pick('cams', 'c', 'cam', applyCam);
+function toggleCam() { const order = ['chase', 'far', 'hood']; S.cam = order[(order.indexOf(S.cam) + 1) % order.length]; applyCam(); }
+$('cam').addEventListener('click', toggleCam);
+$('wx').addEventListener('click', () => { S.env = ENV_ORDER[(ENV_ORDER.indexOf(S.env) + 1) % ENV_ORDER.length]; applyWeather(); });
+$('pause').addEventListener('click', () => { S.running = false; if (engGain) engGain.gain.value = 0; $('title').textContent = 'Pausado'; $('sub').textContent = `Pontos: ${Math.floor(S.pts)}`; $('go').textContent = 'Continuar'; $('menu').hidden = false; $('hud').hidden = true; S.paused = true; });
+function startRun(fresh) { // fresh = 'Dirigir de novo' / R: full reset, selections kept
+  initAudio();
+  if (!$('menu').hidden) {
+    enableTilt();
+    // fullscreen + landscape lock where allowed; never block the start on it
+    const fs = document.fullscreenElement || !document.documentElement.requestFullscreen ? Promise.resolve() : document.documentElement.requestFullscreen();
+    fs.then(() => screen.orientation?.lock?.('landscape')).catch(() => { });
+  }
+  if (fresh || !S.paused) reset();
+  S.paused = false; S.running = true; applyWeather();
+  $('menu').hidden = true; $('hud').hidden = false;
+}
+$('go').addEventListener('click', () => startRun(false));
+$('restart').addEventListener('click', () => startRun(true));
+
+// ---------- Kaze RS assets ----------
+// Local HTTP is required: browsers block GLB/texture fetches from file://.
+// Player/traffic coupe: Mint CC0 'JDM Tuner Sports Car' adapted by
+// tools/build_kaze_cc0.py v5 (ONE body primitive, source 2048px textures
+// byte-for-byte, smooth COLOR_0 paint/glass/carbon mask tinted in shader --
+// no per-triangle material split, so no zigzag borders; closed-solid wheels
+// with backing discs on WheelFL/FR/RL/RR + Wheel*Spin pivots).
+const PLAYER_CAR_URL = 'assets/kaze-cc0.glb.b64?v=20261218-iphone-v1';
+const RANCHERO_URL = 'assets/ranchero-400k.glb.b64?v=20261218-iphone-v1'; // lazy: only fetched when Ranchero is chosen
+const TRAFFIC_CAR_URL = PLAYER_CAR_URL; // traffic coupes clone the same CC0 exterior (one download)
+let hdrSky = null, hdrEnv = null, envRain = null, carModel = null, steerNode = null;
+const wheels = [];
+const steerQ0 = new THREE.Quaternion(), steerAxis = new THREE.Vector3(0, 0, 1), tmpQ = new THREE.Quaternion();
+const loadMsg = t => { $('load').textContent = t; };
+
+b64Texture('sky.png', t => { // Poly Haven HDRI, tone-mapped to PNG
+  t.encoding = THREE.sRGBEncoding; t.mapping = THREE.EquirectangularReflectionMapping;
+  hdrEnv = pmrem.fromEquirectangular(t).texture;
+  hdrSky = t;
+  applyWeather();
+}, () => { if (!carModel) loadMsg('Céu fotográfico não carregou; usando céu simples.'); });
+
+
+// Garage tint without touching geometry/texture: COLOR_0 carries a smooth
+// per-vertex mask (R paint, G glass, B carbon) built by build_kaze_cc0.py.
+// Blending is interpolated + texel-gated, so borders are gradients aligned
+// to the original atlas -- never the v2 triangle-step zigzag.
+// v4 fix: Three r128 already declares the built-in color attribute in the
+// program prefix when vertexColors is on (COLOR_0), so v3's own declaration
+// was a duplicate -> shader compile failure -> Body never drawn (only its
+// shadow, wheels and lamps visible in Peri's Chrome screenshot). Rename the
+// geometry attribute to a custom name and turn vertexColors off, so the
+// mask is ours alone and no built-in declaration can collide with it.
+function renameKazeMask(geometry) {
+  if (!geometry || !geometry.attributes) return false;
+  if (!geometry.attributes.aKazeMask && geometry.attributes.color) {
+    geometry.setAttribute('aKazeMask', geometry.attributes.color);
+    geometry.deleteAttribute('color');
+  }
+  return !!geometry.attributes.aKazeMask;
+}
+function installKazeBodyShader(mt, paintHex) {
+  mt.vertexColors = false; // mask travels as aKazeMask, not built-in color
+  mt.userData.paintUniform = { value: new THREE.Color(paintHex).convertSRGBToLinear() };
+  mt.onBeforeCompile = shader => {
+    shader.uniforms.uGaragePaint = mt.userData.paintUniform;
+    shader.vertexShader = 'attribute vec4 aKazeMask;\nvarying vec4 vKazeMask;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvKazeMask = aKazeMask;');
+    shader.fragmentShader = 'uniform vec3 uGaragePaint;\nvarying vec4 vKazeMask;\n' +
+      shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          vec3 src = diffuseColor.rgb;
+          float lum = dot(src, vec3(0.2126, 0.7152, 0.0722));
+          // texel gate: only lavender paint texels take the garage colour
+          float lav = smoothstep(0.004, 0.030, src.b - src.g);
+          float paintM = clamp(vKazeMask.r, 0.0, 1.0) * max(lav, smoothstep(0.55, 0.85, vKazeMask.r) * 0.92); // strong mask (trunk) paints even if texel grey
+          float glassM = clamp(vKazeMask.g, 0.0, 1.0);
+          float carbonM = clamp(vKazeMask.b, 0.0, 1.0);
+          vec3 painted = uGaragePaint * (0.42 + 1.55 * lum);
+          vec3 glass = vec3(0.012, 0.020, 0.030) * (0.55 + 1.8 * lum);
+          vec3 carbon = vec3(lum) * vec3(0.14, 0.15, 0.18); // v8: carbon reads black, not washed grey
+          vec3 col = src;
+          col = mix(col, carbon, carbonM * 0.88);
+          col = mix(col, glass, glassM * 0.94);
+          col = mix(col, painted, paintM);
+          diffuseColor.rgb = col;
+        }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.06, clamp(vKazeMask.g, 0.0, 1.0));
+        roughnessFactor = mix(roughnessFactor, 0.38, clamp(vKazeMask.b, 0.0, 1.0) * 0.7);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        metalnessFactor = mix(metalnessFactor, 0.85, clamp(vKazeMask.g, 0.0, 1.0));`);
+  };
+  mt.customProgramCacheKey = () => 'kaze-body-v8';
+  mt.needsUpdate = true;
+  return mt;
+}
+
+function prepareKazeMaterials(root, { playerCar = false } = {}) {
+  const seen = new Set();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const mt = o.material;
+    const name = mt.name || '';
+    // Exterior paint/trim/wheels cast; glass does not need a shadow pass.
+    o.castShadow = playerCar && /^(Body|Tire|Wheel|BrakeDisc|WheelBacking)$/.test(name);
+    o.receiveShadow = false;
+    if (name === 'Body') o.userData.kazeMask = renameKazeMask(o.geometry);
+    if (seen.has(mt)) return;
+    seen.add(mt);
+    // Cheap PBR polish: environment reflection does most of the realism work,
+    // so no extra textures or lights are needed.
+    mt.envMapIntensity = 0.75;
+    for (const k of ['map','metalnessMap','roughnessMap','normalMap']) if (mt[k]) mt[k].anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (name === 'Glass') { mt.transparent = true; mt.opacity = .72; mt.roughness = .03; mt.metalness = .05; mt.depthWrite = false; mt.side = THREE.DoubleSide; mt.envMapIntensity = 1.8; }
+    if (name === 'Body') { mt.metalness = 1; mt.roughness = 1; mt.envMapIntensity = 1.05;
+      // No mask -> plain source material (visible car beats garage tint).
+      if (o.userData.kazeMask && !mt.userData.paintUniform) installKazeBodyShader(mt, GARAGE_PAINTS[garage.paint][1]);
+      else if (!o.userData.kazeMask) mt.vertexColors = false; }
+    if (name === 'Wheel') { mt.metalness = .75; mt.roughness = .28; mt.envMapIntensity = 1.1; }
+    if (name === 'Chrome' || name === 'Aluminium') { mt.metalness = 1; mt.roughness = name === 'Chrome' ? .08 : .26; mt.envMapIntensity = 1.55; }
+    if (name === 'Rim') { mt.metalness = .92; mt.roughness = .2; mt.envMapIntensity = 1.4; }
+    if (name === 'Tire') { mt.metalness = 0; mt.roughness = .96; mt.envMapIntensity = .15; }
+    if (name === 'TrimBlack' || name === 'PanelGap') { mt.metalness = .05; mt.roughness = name === 'TrimBlack' ? .42 : .62; mt.envMapIntensity = .65; }
+    if (name === 'InteriorLeather' || name === 'Dashboard') { mt.metalness = 0; mt.roughness = name === 'Dashboard' ? .6 : .66; mt.envMapIntensity = .45; }
+    if (name === 'SeatFabric') { mt.metalness = 0; mt.roughness = .92; mt.envMapIntensity = .25; }
+    if (name === 'ProjectorLens') { mt.metalness = .15; mt.roughness = .05; mt.envMapIntensity = 1.7; mt.emissiveIntensity = 1.4; }
+    if (name === 'DRL') { mt.roughness = .12; mt.envMapIntensity = 1.2; mt.emissiveIntensity = 2.2; }
+    if (name === 'SmokedLens') { mt.transparent = true; mt.opacity = .84; mt.roughness = .1; mt.metalness = .1; mt.depthWrite = false; mt.envMapIntensity = 1.5; }
+    if (name === 'Plate') { mt.metalness = .05; mt.roughness = .34; mt.envMapIntensity = .8; }
+    if (name === 'Headlight') mt.emissiveIntensity = 1;
+    if (name === 'Brakelight') mt.emissiveIntensity = tailBase * 2.4;
+  });
+}
+
+
+// ---- garage cars registry: Kaze loads at start; Ranchero lazy-loads ----
+const carStates = { kaze: null, ranchero: null };
+let rancheroLoading = false;
+function activateCar(key) {
+  const st = carStates[key]; if (!st) return false;
+  carModel = st.model; steerNode = st.steerNode || null;
+  if (steerNode) steerQ0.copy(steerNode.quaternion);
+  wheels.length = 0; st.wheels.forEach(w => wheels.push(w));
+  headMat = st.headMat; brakeMat = st.brakeMat; drlMat = st.drlMat;
+  brakeRun = st.brakeRun ?? 1.15; brakeRunFactor = st.brakeRunFactor ?? 2; brakeMax = st.brakeMax ?? 9;
+  indMatL = st.indMatL; indMatR = st.indMatR;
+  playerPaintMat = st.paintMat || null; playerRimMat = st.rimMat || null; playerCaliperMat = st.caliperMat || null;
+  playerDims.len = st.len; playerDims.wid = st.wid;
+  for (const k of Object.keys(carStates)) if (carStates[k]) carStates[k].model.visible = k === key;
+  // lamps / signals / blob shadow follow the active car's dimensions
+  headSpots.forEach((l, i) => { const x = i ? 1 : -1; l.position.set(x * st.spotX, st.spotY, st.spotZ); l.target.position.set(x * 2.5, 0, -40); });
+  player.userData.sig.forEach((sp, k) => { sp.position.set((k ? 1 : -1) * st.sigX, st.sigY, st.tailZ); sp.scale.set(st.sigW || .18, st.sigH || .14, 1); });
+  player.children.forEach(ch => {
+    if (ch.isSprite && ch.material === M.glowR) { ch.position.set(Math.sign(ch.position.x || 1) * st.tailX, st.tailY, st.tailZ); ch.scale.set(st.tailGlowW, st.tailGlowH || .16, 1); }
+    if (ch.userData.fallbackPart && ch.geometry === G.blob) ch.scale.set(st.blobX || st.wid / 1.82, 1, st.blobZ || st.len / 4.64);
+  });
+  for (const k of Object.keys(carStates)) if (carStates[k] && carStates[k].contact) carStates[k].contact.visible = k === key;
+  applyGarage(); applyCam(); applyWeather();
+  return true;
+}
+function selectCar(key) {
+  if (!['kaze', 'ranchero'].includes(key)) return;
+  garage.car = key; applyGarage(); // persists choice
+  if (carStates[key]) { activateCar(key); loadMsg(''); return; }
+  if (key === 'ranchero') loadRanchero();
+}
+// Worn garage paint (default turquoise Jason): clearcoat physical material,
+// shader fades/primer/rust tinted by the chosen garage colour, roughness
+// variation and low-body contact shading so it does not read flat/mint.
+function makeRancheroPaint() {
+  const mt = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .05, roughness: .42,
+    clearcoat: .65, clearcoatRoughness: .28, envMapIntensity: .85, side: THREE.DoubleSide });
+  mt.shadowSide = THREE.BackSide; // bed inner walls render + cast without acne/leak
+  mt.userData.ranchPaintUniform = { value: new THREE.Color(GARAGE_PAINTS[garage.rPaint][1]).convertSRGBToLinear() };
+  ranchPaintUniform = mt.userData.ranchPaintUniform;
+  mt.onBeforeCompile = shader => {
+    shader.uniforms.uRanchPaint = mt.userData.ranchPaintUniform;
+    shader.vertexShader = 'varying vec3 vRanchPos;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRanchPos = position;');
+    shader.fragmentShader = 'uniform vec3 uRanchPaint;\nvarying vec3 vRanchPos;\nfloat ranchHash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }\nfloat ranchNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(ranchHash(i),ranchHash(i+vec3(1,0,0)),f.x),mix(ranchHash(i+vec3(0,1,0)),ranchHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(ranchHash(i+vec3(0,0,1)),ranchHash(i+vec3(1,0,1)),f.x),mix(ranchHash(i+vec3(0,1,1)),ranchHash(i+vec3(1,1,1)),f.x),f.y),f.z); }\n' +
+      shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          float n1 = ranchNoise(vRanchPos * 2.6);
+          float n2 = ranchNoise(vRanchPos * 16.0);
+          vec3 base = uRanchPaint;
+          float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
+          vec3 faded = mix(base, vec3(lum) * 1.12, 0.38);            // sun-faded, desaturated
+          diffuseColor.rgb = mix(base, faded, smoothstep(.42, .88, n1) * .5);
+          float primer = smoothstep(.80, .93, ranchNoise(vRanchPos * 5.7 + 31.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36,.34,.31), primer * .42);
+          float rust = smoothstep(.88, .97, ranchNoise(vRanchPos * 9.0 + 57.0)) * smoothstep(.52, .14, vRanchPos.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24,.11,.05), rust * .55);
+          diffuseColor.rgb *= .94 + .10 * n2;                          // fine grime grain
+          diffuseColor.rgb *= mix(.72, 1.0, smoothstep(.14, .58, vRanchPos.y)); // contact/AO low on body
+        }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(.34 + .38 * ranchNoise(vRanchPos * 6.5 + 11.0) + .18 * smoothstep(.8, .2, vRanchPos.y), .22, .78);`);
+  };
+  mt.customProgramCacheKey = () => 'ranchero-worn-paint-v3';
+  return mt;
+}
+// Models ship as base64 text (.glb.b64) so the whole game can be published
+// through text-only tooling; decode to an ArrayBuffer and parse in place.
+function loadGLB(url, onLoad, onProgress, onError) {
+  fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(txt => {
+    const bin = atob(txt.replace(/\s/g, ''));
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    new THREE.GLTFLoader().parse(buf.buffer, '', onLoad, onError);
+  }).catch(onError);
+}
+function loadRanchero() {
+  if (rancheroLoading || carStates.ranchero) return;
+  rancheroLoading = true;
+  loadMsg("Carregando Ranchero '72… (só desta vez; depois fica em cache)");
+  loadGLB(RANCHERO_URL, gltf => {
+    rancheroLoading = false;
+    const holder = gltf.scene; holder.name = 'Ranchero72Player'; holder.userData.carModel = true;
+    const st = { model: holder, wheels: [], len: 5.16, wid: 1.96, spotX: .62, spotY: .58, spotZ: -2.42,
+      sigX: .838, sigY: .725, sigW: .09, sigH: .05, tailX: .838, tailY: .84, tailZ: 2.428, tailGlowW: .10, tailGlowH: .14, brakeRun: .35, brakeRunFactor: .7, brakeMax: 4.5,
+      blobX: .88, blobZ: 1.04 }; // tighter blob: old 2.8x6.0m halo read as 'flying'
+    holder.position.y = -0.022; // settle: tyre squat, contact patch on road (wheel r .306, centre .305)
+    const seen = new Set(); let housingMesh = null;
+    const ranchPaint = makeRancheroPaint(); st.paintMat = ranchPaint;
+    // Dedicated opaque brake material. Do NOT reuse GLB r_glass: it ships
+    // alphaMode BLEND alpha .459, and the merged chrome bezel (Object_15,
+    // z up to 2.437 in the lens rect) covers it / z-fights the v3 lens.
+    st.brakeMat = new THREE.MeshStandardMaterial({ name: 'RancheroBrakeLens', color: 0x2e0103,
+      emissive: 0x8f060d, emissiveIntensity: .35, metalness: 0, roughness: .28, envMapIntensity: .6,
+      transparent: false, opacity: 1, depthWrite: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    ranchRimMat = new THREE.MeshStandardMaterial({ color: 0xd7dade, metalness: 1, roughness: .16, envMapIntensity: 1.15 });
+    st.rimMat = ranchRimMat;
+    holder.traverse(o => {
+      if (!o.isMesh) return;
+      const name = o.material.name || '';
+      if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); // source GLB ships without normals
+      o.castShadow = /^(body|chrome|material|material_11|black)$/.test(name);
+      o.receiveShadow = /^(body|chrome|material)$/.test(name); // bed/cabin receive cab shadow properly
+      if (name === 'body') { o.material = ranchPaint; return; }
+      // ONLY wheel rims take garage finish. Old /_chrome$/ also matched
+      // Object_*_chrome trim/bumpers, so wheel colour recoloured bumpers.
+      if (/^Wheel(FL|FR|RL|RR)_chrome$/.test(o.name)) { o.material = ranchRimMat; return; }
+      if (seen.has(o.material)) return; seen.add(o.material);
+      const mt = o.material; mt.envMapIntensity = .8;
+      // material_11 is the original taillight housing shell (x .77-.91,
+      // y .63-.92, z<=2.427): dark smoked housing, never body paint.
+      if (name === 'material_11') { housingMesh = o; mt.color.setHex(0x17181a); mt.metalness = .35; mt.roughness = .38; mt.envMapIntensity = .9; }
+      if (name === 'chrome') { mt.color.setHex(0xe8ebee); mt.metalness = .9; mt.roughness = .24; mt.envMapIntensity = .95; mt.shadowSide = THREE.BackSide; } // real chrome trim, separate from rim mat
+      if (name === 'material' || name === 'black') { mt.color.setHex(0x141518); mt.metalness = 0; mt.roughness = .94; mt.envMapIntensity = .2; mt.shadowSide = THREE.BackSide; }
+      if (name === 'd_glass' || name === 'glass') { mt.color.setHex(0x0a141c); mt.transparent = true; mt.opacity = .8; mt.metalness = .1; mt.roughness = .05; mt.depthWrite = false; mt.side = THREE.DoubleSide; mt.envMapIntensity = 1.8; }
+      if (name === 'lamp') { mt.color.setHex(0xfff2d8); mt.transparent = false; mt.opacity = 1; mt.emissive = new THREE.Color(0xffe9bb); mt.emissiveIntensity = 1; st.headMat = mt; }
+      if (name === 'r_glass') { o.visible = false; return; } // replaced by curved housing patch below (translucent, under chrome bezel)
+      if (name === 'orange' || name === 'o_glass') { mt.color.setHex(0x5a2c00); mt.emissive = new THREE.Color(0xff8c1a); mt.emissiveIntensity = .12; } // dim base; flush panels blink
+      if (name === 'plate') { mt.color.setHex(0xe8e8e2); mt.roughness = .4; }
+    });
+    // Curved taillight mold v6 (Peri: no square block sticking out).
+    // The lamp lives in the original housing shell (material_11, rear
+    // corners x +-.767-.909, y .634-.922, surface z 2.248 at the side
+    // wrap rising to 2.423 at the rear face -- it curves around the
+    // corner). Duplicate its outward triangles, offset 5mm along the
+    // vertex normals so the patch follows that curvature, and split by
+    // height band: red brake on top, amber indicator, white reverse.
+    // It sits recessed inside the chrome bezel (z up to 2.439), flush.
+    st.indMatL = new THREE.MeshStandardMaterial({ color: 0x6d3400, emissive: 0xff8c1a, emissiveIntensity: .25, roughness: .22 });
+    st.indMatR = st.indMatL.clone();
+    const reverseMat = new THREE.MeshStandardMaterial({ color: 0xd8dcd8, emissive: 0xffffff, emissiveIntensity: .18, roughness: .25 });
+    for (const side of [-1, 1]) { // front indicator flush on original orange lens
+      const frontInd = new THREE.Mesh(new THREE.BoxGeometry(.11, .055, .012), side < 0 ? st.indMatL : st.indMatR);
+      frontInd.position.set(side * .82, .475, -2.498); holder.add(frontInd);
+    }
+    if (housingMesh) {
+      const hg = housingMesh.geometry, hp = hg.attributes.position, hn = hg.attributes.normal, hidx = hg.index;
+      const bands = [ // [yLo, yHi, material(L,R), name]
+        [.755, .93, () => st.brakeMat, 'Brake'],
+        [.695, .755, side => side < 0 ? st.indMatL : st.indMatR, 'Indicator'],
+        [.630, .695, () => reverseMat, 'Reverse']];
+      for (const side of [-1, 1]) for (const [yLo, yHi, matOf, label] of bands) {
+        const verts = [], norms = [];
+        const triCount = hidx ? hidx.count / 3 : hp.count / 3;
+        for (let t = 0; t < triCount; t++) {
+          const ids = [0, 1, 2].map(k => hidx ? hidx.getX(t * 3 + k) : t * 3 + k);
+          let cx = 0, cy = 0, cz = 0, nx = 0, nz = 0;
+          for (const id of ids) { cx += hp.getX(id); cy += hp.getY(id); cz += hp.getZ(id); nx += hn.getX(id); nz += hn.getZ(id); }
+          cx /= 3; cy /= 3; cz /= 3; nx /= 3; nz /= 3;
+          if (Math.sign(cx) !== side || Math.abs(cx) < .74 || Math.abs(cx) > .93) continue;
+          if (cy < yLo || cy >= yHi || cz < 2.34) continue; // cz cut: below is side-marker wrap
+          if (!(nz > .12 || nx * side > .30)) continue; // outward-facing only
+          for (const id of ids) {
+            verts.push(hp.getX(id) + hn.getX(id) * .005, hp.getY(id) + hn.getY(id) * .005, hp.getZ(id) + hn.getZ(id) * .005);
+            norms.push(hn.getX(id), hn.getY(id), hn.getZ(id));
+          }
+        }
+        if (!verts.length) continue;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(norms, 3));
+        const patch = new THREE.Mesh(geo, matOf(side));
+        patch.name = 'Ranchero' + label + (side < 0 ? 'L' : 'R') + 'Curved';
+        patch.renderOrder = 3; holder.add(patch);
+      }
+    }
+    // Contact shadows under each tyre (player-space, no body roll): anchors
+    // car to road even when sun shadow falls sideways.
+    const contact = new THREE.Group(); contact.name = 'RancheroContact';
+    const contactMat = new THREE.MeshBasicMaterial({ map: M.blob.map, transparent: true, opacity: .62, depthWrite: false });
+    for (const x of [-.821, .821]) for (const z of [-1.616, 1.235]) {
+      const patch = new THREE.Mesh(new THREE.PlaneGeometry(.42, .78).rotateX(-Math.PI / 2), contactMat);
+      patch.position.set(x, .006, z); patch.renderOrder = 1; contact.add(patch);
+    }
+    contact.visible = false; st.contact = contact; player.add(contact);
+    // wheels: WheelFL_chrome/_material etc. share a pivot at the wheel centre
+    for (const name of ['WheelFL', 'WheelFR', 'WheelRL', 'WheelRR']) {
+      const parts = holder.children.filter(c => c.name.startsWith(name + '_'));
+      if (!parts.length) continue;
+      const pivot = new THREE.Group(); pivot.name = name; pivot.position.copy(parts[0].position);
+      const spin = new THREE.Group(); spin.name = name + 'Spin'; pivot.add(spin);
+      parts.forEach(part => { holder.remove(part); part.position.set(0, 0, 0); spin.add(part); });
+      holder.add(pivot);
+      st.wheels.push({ pivot: name[5] === 'F' ? pivot : null, spin });
+    }
+    carStates.ranchero = st;
+    player.add(holder);
+    if (garage.car === 'ranchero') { activateCar('ranchero'); loadMsg(''); }
+    else holder.visible = false;
+  }, x => x.total && loadMsg(`Carregando Ranchero '72… ${Math.round(x.loaded / x.total * 100)}%`),
+     () => { rancheroLoading = false; loadMsg("Ranchero '72 não carregou; o Kaze RS continua selecionável."); });
+}
+
+loadMsg('Carregando Kaze RS…');
+loadGLB(PLAYER_CAR_URL, gltf => {
+  const holder = gltf.scene;
+  holder.name = 'KazeRSPlayer'; holder.userData.carModel = true;
+  prepareKazeMaterials(holder, { playerCar: true });
+  const st = { model: holder, wheels: [], len: 4.64, wid: 1.82, spotX: .58, spotY: .56, spotZ: -2.12,
+    sigX: .67, sigY: .85, tailX: .40, tailY: .84, tailZ: 2.27, tailGlowW: .40 };
+  holder.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.material.name === 'Headlight') st.headMat = o.material;
+    if (o.material.name === 'DRL') st.drlMat = o.material;
+    if (o.material.name === 'Brakelight') st.brakeMat = o.material;
+    if (o.material.name === 'IndicatorL') st.indMatL = o.material;
+    if (o.material.name === 'IndicatorR') st.indMatR = o.material;
+    if (o.material.name === 'Body') st.paintMat = o.material;
+    if (o.material.name === 'Wheel') st.rimMat = o.material;
+    if (o.material.name === 'Caliper') st.caliperMat = o.material;
+  });
+  st.steerNode = holder.getObjectByName('SteeringWheel');
+  for (const name of ['WheelFL', 'WheelFR', 'WheelRL', 'WheelRR']) {
+    const pivot = holder.getObjectByName(name);
+    const spin = holder.getObjectByName(name + 'Spin');
+    if (pivot && spin) st.wheels.push({ pivot: name[5] === 'F' ? pivot : null, spin });
+  }
+  // Replace the procedural fallback body, keeping blob shadow, signals and lights.
+  player.children.slice().forEach(ch => {
+    if (ch.userData.fallbackPart && ch.geometry !== G.blob) player.remove(ch);
+    if (ch.isSprite && ch.material === M.glowW) player.remove(ch); // spotlights + emissive lamps replace headlight glows
+  });
+  carStates.kaze = st;
+  player.add(holder);
+  if (garage.car === 'kaze') { activateCar('kaze'); loadMsg(''); }
+  else { holder.visible = false; if (!carStates.ranchero) loadRanchero(); }
+}, x => x.total && loadMsg(`Carregando Kaze RS… ${Math.round(x.loaded / x.total * 100)}%`),
+   () => loadMsg('Kaze RS não carregou; usando o carro simples. Rode por servidor local (HTTP), não por file://.'));
+
+loadGLB(TRAFFIC_CAR_URL, gltf => {
+  traffic.filter(c => c.userData.type === 'coupe').forEach(c => {
+    const model = gltf.scene.clone(true);
+    model.name = 'KazeTraffic';
+    prepareKazeMaterials(model);
+    // Clone only materials that change per car; share all other geometry/materials.
+    const cloned = {};
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      const name = o.material.name || '';
+      if (name === 'Body' || name === 'Brakelight') {
+        if (!cloned[name]) {
+          cloned[name] = o.material.clone();
+          if (name === 'Body' && renameKazeMask(o.geometry)) installKazeBodyShader(cloned[name], c.userData.paint);
+          else if (name === 'Body') cloned[name].vertexColors = false;
+          if (name === 'Brakelight') c.userData.brakeMat = cloned[name];
+        }
+        o.material = cloned[name];
+      }
+    });
+    c.children.slice().forEach(ch => {
+      if (ch.userData.fallbackPart && ch.geometry !== G.blob) c.remove(ch);
+      if (ch.isSprite && ch.material === M.glowW) c.remove(ch);
+    });
+    // Rear glow/indicator sprites sit on the Kaze tail (z≈2.29, lamps y≈0.85).
+    c.traverse(o => { if (o.isSprite && o.material === c.userData.tailGlow) { o.position.set(Math.sign(o.position.x) * .40, .84, 2.27); o.scale.set(.40, .16, 1); } if (o.isSprite && o.material === c.userData.headGlow) { o.position.set(Math.sign(o.position.x) * .57, .56, -2.16); o.scale.set(.36, .16, 1); } }); // glows clamped inside lamp housings
+    c.add(model);
+  });
+}, undefined, () => { /* procedural traffic remains as fallback */ });
+
+function start() {
+  try { S.best = parseInt(localStorage.getItem('rodovia-infinita-best') || '0', 10) || 0; } catch (e) { S.best = 0; }
+  const q = new URLSearchParams(location.search); // ?cam=chase|far|hood&go=1 for testing/screenshots
+  if (['chase', 'far', 'hood'].includes(q.get('cam'))) S.cam = q.get('cam');
+  if (q.get('env') && ENVIRONMENTS[q.get('env')]) S.env = q.get('env');
+  if (['kaze', 'ranchero'].includes(q.get('car'))) selectCar(q.get('car'));
+  else if (garage.car === 'ranchero') loadRanchero(); // persisted choice: fetch now, Kaze fallback until ready
+  applyMode(); applyWeather(); applyCam(); reset(); S.v = 14;
+  if (q.get('go')) { S.running = true; $('menu').hidden = true; $('hud').hidden = false; }
+  requestAnimationFrame(frame);
+}
+start();
+}
+</script>
+</body>
+</html>
