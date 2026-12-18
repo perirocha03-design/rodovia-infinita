@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Road + red car, simplified from icon.svg (512 viewBox scaled to 108). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- asphalt -->
+    <path
+        android:fillColor="#23272e"
+        android:pathData="M41,108 L51,32 L57,32 L67,108 Z" />
+    <!-- red edges -->
+    <path
+        android:fillColor="#e8251a"
+        android:pathData="M25,108 L49,32 L51,32 L41,108 Z M83,108 L59,32 L57,32 L67,108 Z" />
+    <!-- center dashes -->
+    <path
+        android:fillColor="#ffd23f"
+        android:pathData="M53.2,108 L53.6,91 L54.4,91 L54.8,108 Z M53.4,80 L53.6,68 L54.4,68 L54.6,80 Z" />
+    <!-- car body -->
+    <path
+        android:fillColor="#c0121a"
+        android:pathData="M37,70 h34 a5,5 0 0 1 5,5 v7 a5,5 0 0 1 -5,5 h-34 a5,5 0 0 1 -5,-5 v-7 a5,5 0 0 1 5,-5 Z" />
+    <!-- cabin -->
+    <path
+        android:fillColor="#8f0d14"
+        android:pathData="M43,62 h22 a4,4 0 0 1 4,4 v4 h-30 v-4 a4,4 0 0 1 4,-4 Z" />
+    <!-- windshield -->
+    <path
+        android:fillColor="#9fd4e8"
+        android:pathData="M45,64 h18 v4 h-18 Z" />
+    <!-- wheels -->
+    <path
+        android:fillColor="#111111"
+        android:pathData="M37.5,83 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 M70.5,83 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#c9ced4"
+        android:pathData="M37.5,83 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 M70.5,83 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+</vector>
