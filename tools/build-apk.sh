@@ -83,5 +83,6 @@ keytool -genkeypair -v \
   --out "$ROOT/rodovia-infinita.apk" \
   "$WORK/aligned.apk"
 "$BUILD_TOOLS/apksigner" verify --verbose "$ROOT/rodovia-infinita.apk"
-"$BUILD_TOOLS/aapt2" dump badging "$ROOT/rodovia-infinita.apk" | head -n 5
+"$BUILD_TOOLS/aapt2" dump badging "$ROOT/rodovia-infinita.apk" > "$WORK/badging.txt"
+head -n 5 "$WORK/badging.txt"
 ls -lh "$ROOT/rodovia-infinita.apk"
