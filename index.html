@@ -64,8 +64,46 @@ button.sel{background:#e8251a;border-color:#e8251a}
 #score,#speed{background:#0006;border:1px solid #fff2;border-radius:16px;padding:8px 12px;backdrop-filter:blur(5px)}
 #credits,#load{font-size:13px;opacity:.55;margin-top:8px}
 #steerZone{position:absolute;left:130px;right:130px;bottom:0;height:45%;pointer-events:auto}
-@media (orientation:portrait){#rot{display:block}}
-#rot{display:none;position:fixed;left:0;right:0;bottom:0;padding:8px;text-align:center;font-size:13px;background:#e8251a}
+#rot{display:none}
+#tiltBar{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom));width:168px;height:26px;border-radius:13px;background:#0007;border:1px solid #fff3;backdrop-filter:blur(4px)}
+body.touch[data-control=tilt] #tiltBar{display:block}
+#tiltBar:before{content:"";position:absolute;left:50%;top:4px;bottom:4px;width:2px;margin-left:-1px;background:#fff8;border-radius:1px}
+#tiltDot{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#ffd23f;box-shadow:0 1px 6px #000}
+.pedal,.steerBtn{transition:background .08s,transform .08s}
+.pedal.on,.steerBtn.on{transform:scale(.97)}
+/* ---- portrait (celular na vertical): carro grande no terco inferior,
+   polegares nas bordas, HUD so no topo ---- */
+@media (orientation:portrait){
+  #score{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));font-size:12px;padding:6px 10px;border-radius:14px;max-width:46vw}
+  #score b{font-size:23px}
+  #score #multTotal{font-size:17px}
+  #mult{font-size:11.5px;padding:1px 7px}
+  #seq{font-size:11.5px}
+  #speed{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));padding:6px 10px;border-radius:14px}
+  #speed b{font-size:38px}
+  #speed small{font-size:11px}
+  #tach{width:92px}
+  #tools{top:calc(104px + env(safe-area-inset-top))}
+  #tools button{min-height:38px;padding:0 12px;font-size:13px;background:#0007}
+  #tools #cam,#tools #wx{display:none}
+  #msg{top:19%;width:92vw;text-align:center;font-size:20px}
+  .pedal{width:106px;height:150px;bottom:calc(16px + env(safe-area-inset-bottom));border-radius:22px;background:#0006;font-size:16px;backdrop-filter:blur(3px)}
+  #brake{left:calc(14px + env(safe-area-inset-left))}
+  #gas{right:calc(14px + env(safe-area-inset-right));background:#1a5d2f80}
+  #steerBtns{left:calc(12px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));gap:10px}
+  .steerBtn{width:86px;height:150px;border-radius:22px;background:#0006;font-size:38px;backdrop-filter:blur(3px)}
+  body[data-control=buttons] #gas{width:112px}
+  body[data-control=buttons] #brake{left:auto;right:calc(14px + env(safe-area-inset-right));width:112px;height:88px;bottom:calc(174px + env(safe-area-inset-bottom))}
+  #steerZone{left:0;right:0;height:55%}
+  #menu{padding:10px}
+  #menu .box{padding:16px 14px;border-radius:20px}
+  #menu h1{font-size:35px}
+  #menu p{font-size:14px;margin-bottom:12px}
+  #menu button{min-height:48px;padding:0 16px}
+  #go{width:100%;min-height:60px;font-size:21px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 8px 24px #000c}
+  #menu{padding-top:calc(10px + env(safe-area-inset-top))}
+  .swatch{width:46px;height:46px;min-height:46px}
+}
 </style>
 </head>
 <body>
@@ -77,6 +115,7 @@ button.sel{background:#e8251a;border-color:#e8251a}
   <div id="msg"></div>
   <div id="steerZone"></div>
   <div id="steerBtns"><div class="steerBtn" id="steerL" aria-label="Virar à esquerda">◀</div><div class="steerBtn" id="steerR" aria-label="Virar à direita">▶</div></div>
+  <div id="tiltBar" aria-hidden="true"><span id="tiltDot"></span></div>
   <div class="pedal" id="brake">Freio</div>
   <div class="pedal" id="gas">Acelerar</div>
 </div>
@@ -92,11 +131,10 @@ button.sel{background:#e8251a;border-color:#e8251a}
   <div class="label">Rodas</div><div class="row" id="wheelFinishes"></div><div id="garageName"></div>
   <button id="go">Dirigir</button>
   <div class="row"><button id="restart">Dirigir de novo</button></div>
-  <div id="hint">Celular deitado: no modo Inclinar, vire o aparelho como um volante (freio à esquerda, acelerador à direita). No modo Botões, ◀ ▶ à esquerda e freio + acelerador à direita. Teclado: setas ou WASD · R reinicia a corrida.</div>
+  <div id="hint">Celular na vertical: no modo Inclinar, balance o aparelho para os lados como um volante (freio à esquerda, acelerador à direita). No modo Botões, ◀ ▶ à esquerda e freio + acelerador à direita. Teclado: setas ou WASD · R reinicia a corrida.</div>
   <div id="credits">Kaze RS: base CC0 da Mint. Ranchero '72: “Ford Ranchero 1972” por Nieve5677 (@niev), Sketchfab, CC BY. Céu e asfalto: Poly Haven (CC0).</div>
   <div id="load"></div>
 </div></div>
-<div id="rot">Gire o celular para a horizontal</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -123,6 +161,12 @@ document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 900);
+// portrait blend 0 (landscape/desktop) -> 1 (celular na vertical): a camera
+// recua/sobe e o FOV vertical abre para o carro ficar grande no terco
+// inferior sem cortar as faixas vizinhas; transicao suave ao girar.
+let portraitBlend = 0;
+const portraitTarget = () => clamp((1.12 - innerWidth / innerHeight) / .62, 0, 1);
+portraitBlend = portraitTarget();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
@@ -710,8 +754,7 @@ function applyWeather() { // environment preset; S.weather remains the physics s
   M.glowW.opacity = env.lights ? .9 : .18;
   if (headMat) headMat.emissiveIntensity = env.lights ? 6 : 1;
   if (drlMat) drlMat.emissiveIntensity = env.lights ? 4.5 : 2.2;
-  const next = ENVIRONMENTS[ENV_ORDER[(ENV_ORDER.indexOf(S.env) + 1) % ENV_ORDER.length]];
-  $('wx').textContent = next.label;
+  $('wx').textContent = ENVIRONMENTS[S.env].label; // current env (was next: confusing)
   document.querySelectorAll('#envs button').forEach(b => b.classList.toggle('sel', b.dataset.e === S.env));
   if (rainGain) rainGain.gain.value = rainy ? .18 : 0;
 }
@@ -773,7 +816,7 @@ function applyCam() {
   if (!['chase', 'far', 'hood'].includes(S.cam)) S.cam = 'chase';
   player.children.forEach(c => { if (c.name === 'RancheroContact') { c.visible = garage.car === 'ranchero' && !!carStates.ranchero; return; } c.visible = !c.userData.carModel || c === carModel; });
   document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('sel', b.dataset.c === S.cam));
-  camera.fov = S.cam === 'hood' ? 68 : 60; camera.updateProjectionMatrix();
+  camera.fov = (S.cam === 'hood' ? 68 : 60) + portraitBlend * (S.cam === 'hood' ? 12 : S.cam === 'far' ? 16 : 20); camera.updateProjectionMatrix();
 }
 
 function reset() {
@@ -960,8 +1003,12 @@ function frame(now) {
     u.sig.forEach((sp, k) => sp.visible = blink && u.sigDir === (k ? 1 : -1));
   }
 
-  // camera: FOV opens with speed for sensation, without post-processing
-  const targetFov = (S.cam === 'hood' ? 68 : 60) + clamp(S.v / MAX_V, 0, 1) * 8;
+  // camera: FOV opens with speed for sensation, without post-processing;
+  // portrait opens it much more (narrow screen) so neighbour lanes stay visible
+  portraitBlend += (portraitTarget() - portraitBlend) * Math.min(1, dt * 4);
+  const pb = portraitBlend, lerp = (a, b) => a + (b - a) * pb;
+  const targetFov = lerp(S.cam === 'hood' ? 68 : 60, S.cam === 'hood' ? 80 : S.cam === 'far' ? 76 : 80)
+    + clamp(S.v / MAX_V, 0, 1) * lerp(8, 5);
   if (Math.abs(camera.fov - targetFov) > .01) { camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 2.5); camera.updateProjectionMatrix(); }
   const sh = S.shake > 0 ? (S.shake -= dt, S.shake) : 0, jitter = () => (Math.random() - .5) * sh + (Math.random() - .5) * .006 * S.v / MAX_V;
   if (S.cam === 'hood') {
@@ -974,11 +1021,11 @@ function frame(now) {
     camera.lookAt(S.x + tmp.x - Math.sin(S.psi) * 30, .55 - S.pitch * 8, tmp.z - 30);
     camera.rotateZ(-S.roll * .7);
   } else if (S.cam === 'far') {
-    camera.position.set(S.x * .85 + Math.sin(S.psi) * 4 + jitter(), 3.7 + S.v / MAX_V * .4 + jitter(), (garage.car === 'ranchero' ? 12.1 : 11.2) - S.v / MAX_V * .8);
-    camera.lookAt(tmp.set(S.x - Math.sin(S.psi) * 7, 1.0, -14));
+    camera.position.set(S.x * lerp(.85, .8) + Math.sin(S.psi) * 4 + jitter(), lerp(3.7, 4.2) + S.v / MAX_V * .4 + jitter(), lerp(garage.car === 'ranchero' ? 12.1 : 11.2, garage.car === 'ranchero' ? 12.6 : 11.8) - S.v / MAX_V * .8);
+    camera.lookAt(tmp.set(S.x - Math.sin(S.psi) * 7, lerp(1.0, .7), lerp(-14, -15)));
   } else {
-    camera.position.set(S.x * .85 + Math.sin(S.psi) * 3 + jitter(), (garage.car === 'ranchero' ? 2.85 : 2.65) + S.v / MAX_V * .35 + jitter(), (garage.car === 'ranchero' ? 8.25 : 7.35) - S.v / MAX_V * .55);
-    camera.lookAt(tmp.set(S.x - Math.sin(S.psi) * 6, 1.1, -12));
+    camera.position.set(S.x * lerp(.85, .8) + Math.sin(S.psi) * 3 + jitter(), lerp(garage.car === 'ranchero' ? 2.85 : 2.65, garage.car === 'ranchero' ? 2.6 : 2.45) + S.v / MAX_V * .35 + jitter(), lerp(garage.car === 'ranchero' ? 8.25 : 7.35, garage.car === 'ranchero' ? 7.2 : 6.6) - S.v / MAX_V * .55);
+    camera.lookAt(tmp.set(S.x - Math.sin(S.psi) * 6, lerp(1.1, .45), lerp(-12, -13)));
   }
   sky.position.copy(camera.position);
   sun.target.position.set(S.x, 0, -12); sun.position.copy(sunDir).multiplyScalar(70).add(sun.target.position);
@@ -1047,6 +1094,7 @@ function frame(now) {
     $('seqfill').style.width = (scorer.timeLeft / 3 * 100).toFixed(0) + '%';
   }
   $('dist').textContent = (S.dist / 1000).toFixed(1).replace('.', ',') + ' km';
+  if (IS_TOUCH && controlMode === 'tilt') $('tiltDot').style.transform = `translateX(${((input.tilt ?? 0) * 68).toFixed(1)}px)`;
   renderer.render(scene, camera);
 }
 
@@ -1092,8 +1140,17 @@ for (const [id, dir] of [['steerL', -1], ['steerR', 1]]) {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, off);
 }
 addEventListener('contextmenu', e => { if (IS_TOUCH) e.preventDefault(); });
-// tilt steering (landscape): gamma/beta by orientation, calibrated neutral,
-// 2-degree deadzone, full lock at ~22 degrees, smoothed.
+// tilt steering: portrait roll (gamma) / landscape beta, calibrated neutral,
+// 1.8-degree deadzone, full lock at ~19 degrees, progressive curve (precise
+// near centre, strong at the ends), light smoothing without perceptible lag.
+// [tilt:start]
+function tiltMap(d) {
+  const a = Math.abs(d);
+  if (a < 1.8) return 0;
+  const t = clamp((a - 1.8) / 17.2, 0, 1);
+  return Math.sign(d) * Math.pow(t, 1.3);
+}
+// [tilt:end]
 function showMsg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(showMsg.t);showMsg.t=setTimeout(()=>m.style.opacity=0,3500);}
 let tiltNeutral = null, tiltSmooth = 0, tiltCalibrate = false, tiltListening = false;
 function rawTiltDeg(e) {
@@ -1107,10 +1164,8 @@ function onTilt(e) {
   const raw = rawTiltDeg(e);
   if (raw == null || !isFinite(raw)) return;
   if (tiltCalibrate || tiltNeutral === null) { tiltNeutral = raw; tiltCalibrate = false; tiltSmooth = 0; }
-  let d = raw - tiltNeutral;
-  d = Math.abs(d) < 2 ? 0 : Math.sign(d) * (Math.abs(d) - 2);
-  const target = clamp(d / 20, -1, 1);
-  tiltSmooth += (target - tiltSmooth) * .18;
+  const target = tiltMap(raw - tiltNeutral);
+  tiltSmooth += (target - tiltSmooth) * .28;
   input.tilt = Math.abs(tiltSmooth) < .02 ? 0 : tiltSmooth;
 }
 async function enableTilt() {
@@ -1199,9 +1254,9 @@ function startRun(fresh) { // fresh = 'Dirigir de novo' / R: full reset, selecti
   initAudio();
   if (!$('menu').hidden) {
     enableTilt();
-    // fullscreen + landscape lock where allowed; never block the start on it
+    // fullscreen + portrait lock on phones where allowed; never block the start
     const fs = document.fullscreenElement || !document.documentElement.requestFullscreen ? Promise.resolve() : document.documentElement.requestFullscreen();
-    fs.then(() => screen.orientation?.lock?.('landscape')).catch(() => { });
+    fs.then(() => { if (matchMedia('(pointer: coarse)').matches) return screen.orientation?.lock?.('portrait'); }).catch(() => { });
   }
   if (fresh || !S.paused) reset();
   S.paused = false; S.running = true; applyWeather();
@@ -1217,9 +1272,9 @@ $('restart').addEventListener('click', () => startRun(true));
 // byte-for-byte, smooth COLOR_0 paint/glass/carbon mask tinted in shader --
 // no per-triangle material split, so no zigzag borders; closed-solid wheels
 // with backing discs on WheelFL/FR/RL/RR + Wheel*Spin pivots).
-const PLAYER_CAR_URL = 'assets/kaze-cc0.glb.b64?v=20261218-iphone-v2';
+const PLAYER_CAR_URL = 'assets/kaze-cc0.glb.b64?v=20261218-portrait-v1';
 const MODEL_PARTS = { 'assets/kaze-cc0.glb.b64': 3, 'assets/ranchero-400k.glb.b64': 4 };
-const RANCHERO_URL = 'assets/ranchero-400k.glb.b64?v=20261218-iphone-v2'; // lazy: only fetched when Ranchero is chosen
+const RANCHERO_URL = 'assets/ranchero-400k.glb.b64?v=20261218-portrait-v1'; // lazy: only fetched when Ranchero is chosen
 const TRAFFIC_CAR_URL = PLAYER_CAR_URL; // traffic coupes clone the same CC0 exterior (one download)
 let hdrSky = null, hdrEnv = null, envRain = null, carModel = null, steerNode = null;
 const wheels = [];
@@ -1592,6 +1647,7 @@ function start() {
   try { S.best = parseInt(localStorage.getItem('rodovia-infinita-best') || '0', 10) || 0; } catch (e) { S.best = 0; }
   const q = new URLSearchParams(location.search); // ?cam=chase|far|hood&go=1 for testing/screenshots
   if (['chase', 'far', 'hood'].includes(q.get('cam'))) S.cam = q.get('cam');
+  if (['tilt', 'buttons'].includes(q.get('ctl'))) { controlMode = q.get('ctl'); applyControl(); }
   if (q.get('env') && ENVIRONMENTS[q.get('env')]) S.env = q.get('env');
   if (['kaze', 'ranchero'].includes(q.get('car'))) selectCar(q.get('car'));
   else if (garage.car === 'ranchero') loadRanchero(); // persisted choice: fetch now, Kaze fallback until ready

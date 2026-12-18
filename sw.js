@@ -1,4 +1,4 @@
-const CACHE = 'rodovia-infinita-v2';
+const CACHE = 'rodovia-infinita-v3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
   'assets/kaze-cc0.glb.b64.part1','assets/kaze-cc0.glb.b64.part2','assets/kaze-cc0.glb.b64.part3',
   'assets/ranchero-400k.glb.b64.part1','assets/ranchero-400k.glb.b64.part2','assets/ranchero-400k.glb.b64.part3','assets/ranchero-400k.glb.b64.part4',
